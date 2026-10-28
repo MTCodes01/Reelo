@@ -93,6 +93,20 @@ _CHROME_USER_AGENTS = [
     'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
 ]
 
+# YouTube extractor arguments: prioritize tv_samsung and visionos clients to avoid SABR missing URLs
+_YOUTUBE_EXTRACTOR_ARGS = {
+    'youtube': {
+        'player_client': ['tv_samsung', 'visionos', 'web_safari', 'web', 'mweb', 'android', 'ios']
+    }
+}
+
+
+def _youtube_cookies() -> Optional[str]:
+    cookie_path = os.getenv('YOUTUBE_COOKIES_FILE') or os.getenv('COOKIES_FILE')
+    if cookie_path and os.path.isfile(cookie_path):
+        return cookie_path
+    return None
+
 
 def _ffmpeg_thread_args() -> list:
     """Return FFmpeg -threads argument list if FFMPEG_THREADS is set > 0."""
@@ -187,7 +201,10 @@ class VideoConverter:
         else:
             # YouTube: enable remote components for JS challenge solving
             ydl_opts['remote_components'] = ['ejs:github']
-            ydl_opts['extractor_args'] = {'youtube': ['player_client=web,android,ios,web_creator']}
+            ydl_opts['extractor_args'] = _YOUTUBE_EXTRACTOR_ARGS
+            yt_cookie = _youtube_cookies()
+            if yt_cookie:
+                ydl_opts['cookiefile'] = yt_cookie
 
         def _fetch():
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -364,8 +381,11 @@ class VideoConverter:
         else:
             # YouTube-specific options
             base_opts['remote_components'] = ['ejs:github']
-            # Fallback to multiple clients to bypass datacenter IP blocks
-            base_opts['extractor_args'] = {'youtube': ['player_client=web,android,ios,web_creator']}
+            # Fallback to multiple clients to bypass datacenter IP blocks and SABR issues
+            base_opts['extractor_args'] = _YOUTUBE_EXTRACTOR_ARGS
+            yt_cookie = _youtube_cookies()
+            if yt_cookie:
+                base_opts['cookiefile'] = yt_cookie
 
         # Add trimming if requested and valid (applied to audio and video downloads)
         if start_time is not None and end_time is not None and end_time > start_time:
