@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Download Reelo Desktop App, Browser Extension, or Web App (PWA) for fast, unlimited local media conversion."
+    />
+    <link rel="manifest" href="manifest.json" />
+    <title>Downloads — Reelo</title>
+    <link rel="icon" type="image/png" href="static/logo/Reelo_white.png" />
+    <link rel="apple-touch-icon" href="static/logo/Reelo_white.png" />
+    <link rel="stylesheet" href="static/css/style.css?v=1.6" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+    />
+  </head>
+
+  <body>
+    <div class="background-gradient"></div>
+
+    <div class="container downloads-container">
+      <div class="top-nav downloads-top-nav">
+        <a href="/" class="top-nav-link">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Back to Converter</span>
+        </a>
+        <div class="top-nav-group">
+          <a
+            href="https://github.com/MTCodes01/Reelo/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="top-nav-link"
+          >
+            <i class="fa-brands fa-github" aria-hidden="true"></i>
+            <span>All Releases</span>
+          </a>
+          <button
+            id="theme-toggle"
+            class="theme-toggle inline-toggle"
+            type="button"
+            aria-label="Switch to light theme"
+            aria-pressed="false"
+          >
+            <i class="fa-solid fa-sun" aria-hidden="true"></i>
+            <span>Light mode</span>
+          </button>
+        </div>
+      </div>
+
+      <header class="downloads-hero">
+        <div class="downloads-badge">
+          <span>Latest Release</span>
+          <strong>v1.1.0</strong>
+        </div>
+        <h1>Get Reelo on Your Device</h1>
+        <p class="downloads-lead">
+          Use the <strong>Desktop App</strong> to convert at your own internet speed with zero server limits,
+          pair it with the <strong>Browser Extension</strong> for 1-click downloads, or install the <strong>Web App</strong> on any device.
+        </p>
+      </header>
+
+      <main class="download-cards-grid">
+        <!-- 1. Desktop App -->
+        <article class="dl-card featured">
+          <div class="dl-card-head">
+            <div class="dl-icon">
+              <i class="fa-brands fa-windows" aria-hidden="true"></i>
+            </div>
+            <div>
+              <div class="dl-title-row">
+                <h2>Desktop App</h2>
+                <span class="dl-pill recommended">Recommended</span>
+              </div>
+              <p class="dl-platform">Windows 10 / 11 (64-bit) · v1.1.0</p>
+            </div>
+          </div>
+
+          <p class="dl-desc">
+            Runs completely on your own PC — no waiting on server queues or shared network bandwidth. Everything you need is bundled.
+          </p>
+
+          <ul class="dl-bullets">
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> Full internet speed (no server bottlenecks)</li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> Up to 4K MP4, 320kbps MP3, Images &amp; Trimming</li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> Bundled yt-dlp &amp; FFmpeg + auto-updates</li>
+          </ul>
+
+          <div class="dl-actions">
+            <a
+              href="https://github.com/MTCodes01/Reelo/releases/download/v1.1.0/Reelo_1.1.0_x64-setup.exe"
+              class="dl-btn primary"
+            >
+              <i class="fa-solid fa-download" aria-hidden="true"></i>
+              <span>Download Installer (.exe)</span>
+            </a>
+            <a
+              href="https://github.com/MTCodes01/Reelo/releases/download/v1.1.0/Reelo_1.1.0_x64_en-US.msi"
+              class="dl-secondary-link"
+            >
+              Prefer MSI? Download .msi installer
+            </a>
+          </div>
+        </article>
+
+        <!-- 2. Browser Extension -->
+        <article class="dl-card">
+          <div class="dl-card-head">
+            <div class="dl-icon">
+              <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+            </div>
+            <div>
+              <div class="dl-title-row">
+                <h2>Browser Extension</h2>
+                <span class="dl-pill">v1.1.0</span>
+              </div>
+              <p class="dl-platform">Chrome, Edge &amp; Brave (MV3)</p>
+            </div>
+          </div>
+
+          <p class="dl-desc">
+            Download right from YouTube, Instagram, or Pinterest without copying links. Automatically sends jobs to your Desktop App when open.
+          </p>
+
+          <ol class="dl-steps">
+            <li>Download and unzip the extension folder</li>
+            <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong></li>
+            <li>Click <strong>Load unpacked</strong> and pick the unzipped folder</li>
+          </ol>
+
+          <div class="dl-actions">
+            <a
+              href="https://github.com/MTCodes01/Reelo/releases/download/v1.1.0/reelo-extension-v1.1.0.zip"
+              class="dl-btn secondary"
+            >
+              <i class="fa-solid fa-file-zipper" aria-hidden="true"></i>
+              <span>Download Extension (.zip)</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 3. Web App (PWA) -->
+        <article class="dl-card">
+          <div class="dl-card-head">
+            <div class="dl-icon">
+              <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+            </div>
+            <div>
+              <div class="dl-title-row">
+                <h2>Web App (PWA)</h2>
+                <span class="dl-pill">Any Device</span>
+              </div>
+              <p class="dl-platform">Windows, macOS, Android &amp; iOS</p>
+            </div>
+          </div>
+
+          <p class="dl-desc">
+            Install the Reelo website as a standalone app on your desktop or phone home screen — zero setup and works anywhere.
+          </p>
+
+          <ul class="dl-bullets">
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> Opens in its own clean app window</li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> Works on Mac, Linux, iPhone &amp; Android</li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> Always up to date automatically</li>
+          </ul>
+
+          <div class="dl-actions">
+            <button id="pwa-install-btn" type="button" class="dl-btn secondary">
+              <i class="fa-solid fa-plus-circle" aria-hidden="true"></i>
+              <span>Install Web App</span>
+            </button>
+            <p id="pwa-install-hint" class="dl-hint">
+              Or open the <a href="/">Web Converter</a> directly in your browser.
+            </p>
+          </div>
+        </article>
+      </main>
+
+      <section class="dl-compare" aria-label="Quick comparison">
+        <div class="dl-compare-item">
+          <strong>Want maximum speed &amp; 4K?</strong>
+          <span>Install the <strong>Desktop App</strong> — it converts locally on your PC.</span>
+        </div>
+        <div class="dl-compare-item">
+          <strong>Download often while browsing?</strong>
+          <span>Add the <strong>Browser Extension</strong> alongside the Desktop App.</span>
+        </div>
+        <div class="dl-compare-item">
+          <strong>On phone, Mac, or another PC?</strong>
+          <span>Use or install the <strong>Web App (PWA)</strong> with one tap.</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer-links">
+          <a href="/" class="footer-issue-link">
+            <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+            <span>Web Converter</span>
+          </a>
+          <a
+            href="https://github.com/MTCodes01/Reelo/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-issue-link"
+          >
+            <i class="fa-brands fa-github" aria-hidden="true"></i>
+            <span>Report an Issue</span>
+            <i class="fa-solid fa-arrow-up-right-from-square external-icon" aria-hidden="true"></i>
+          </a>
+        </div>
+        <p>&copy; 2026 Reelo. For personal use only.</p>
+      </footer>
+    </div>
+
+    <script src="static/js/downloads.js"></script>
+  </body>
+</html>

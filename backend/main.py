@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
@@ -99,6 +100,10 @@ async def health_check():
 # Serve frontend static files (for development)
 frontend_path = Path(__file__).parent.parent / "frontend"
 if frontend_path.exists():
+    @app.get("/downloads")
+    async def downloads_page():
+        return FileResponse(str(frontend_path / "downloads.html"))
+
     app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
 
 
