@@ -970,6 +970,185 @@ body {
   transition: width 0.3s ease;
 }
 
+/* ==================== Local Apps & Extension ==================== */
+.local-apps {
+  margin-top: 2rem;
+  padding: 1.35rem;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.local-apps-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.local-apps-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.local-apps-title-row h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.local-version-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: var(--accent-text);
+}
+
+.local-apps-sub {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.local-releases-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 0.38rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.local-releases-link:hover {
+  color: var(--text-main);
+  border-color: var(--primary);
+}
+
+.local-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.local-app-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+}
+
+.local-app-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.local-app-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.55rem;
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.local-app-top h3 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 0.2rem;
+}
+
+.local-app-top p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.local-app-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.local-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.62rem 0.9rem;
+  border-radius: 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.local-download-btn.primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.local-download-btn.primary:hover {
+  background: var(--primary-hover);
+}
+
+.local-download-btn.secondary {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+}
+
+.local-download-btn.secondary:hover {
+  border-color: var(--primary);
+}
+
+.local-download-link {
+  font-size: 0.76rem;
+  color: var(--accent-text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.local-download-link:hover {
+  text-decoration: underline;
+}
+
+.local-install-note {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.local-install-note code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--text-main);
+}
+
 /* ==================== Features Grid ==================== */
 .features {
   display: grid;
@@ -1060,6 +1239,20 @@ body {
   .features {
     grid-template-columns: 1fr;
     gap: 2rem;
+  }
+
+  .local-apps {
+    padding: 1.1rem;
+  }
+
+  .local-apps-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .local-apps-grid {
+    grid-template-columns: 1fr;
   }
 
   .format-buttons {
