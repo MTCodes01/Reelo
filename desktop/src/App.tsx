@@ -12,11 +12,13 @@ import {
   FileImage,
   FileVideo,
   FolderOpen,
+  Link2,
   Moon,
   Play,
   RefreshCw,
   Scissors,
   Settings,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Trash2,
@@ -304,6 +306,11 @@ export function App() {
 
   const qualityList =
     mode === "audio" ? AUDIO_FORMATS : mode === "video" ? VIDEO_FORMATS : IMAGE_FORMATS;
+  const activeCount = jobs.filter(
+    (j) => j.status === "pending" || j.status === "processing"
+  ).length;
+  const completedCount = jobs.filter((j) => j.status === "completed").length;
+  const selectedItem = qualityList.find((item) => item.id === selectedFormat);
 
   return (
     <div className="app-shell">
@@ -333,6 +340,7 @@ export function App() {
             className="icon-btn"
             onClick={handleToggleTheme}
             title={settings?.theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+            aria-label={settings?.theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           >
             {settings?.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
           </button>
@@ -341,6 +349,7 @@ export function App() {
             className="icon-btn"
             onClick={() => setSettingsOpen(true)}
             title="Settings & Engine Tools"
+            aria-label="Settings and Engine Tools"
           >
             <Settings size={17} />
           </button>
@@ -415,120 +424,155 @@ export function App() {
 
       <main className="workspace">
         <section className="panel composer">
-          <div className="url-bar">
-            <input
-              type="text"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleDownload()}
-              placeholder="Paste YouTube, Instagram, or Pinterest URL..."
-              autoFocus
-            />
-            <button type="button" className="secondary-btn" onClick={handlePaste} title="Paste from clipboard">
-              <ClipboardPaste size={15} />
-              Paste
+          <div className="composer-body">
+            <div className="panel-head">
+              <div className="panel-title-wrap">
+                <SlidersHorizontal size={16} className="panel-icon" />
+                <h2>Conversion Studio</h2>
+              </div>
+              <span className="mono-badge">yt-dlp + ffmpeg</span>
+            </div>
+
+            <div className="field-block">
+              <label className="field-label" htmlFor="desktop-url-input">
+                Source URL
+              </label>
+              <div className="url-bar">
+                <div className="url-input-wrap">
+                  <Link2 size={15} className="url-icon" />
+                  <input
+                    id="desktop-url-input"
+                    type="text"
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleDownload()}
+                    placeholder="Paste YouTube, Instagram, or Pinterest URL..."
+                    autoFocus
+                  />
+                </div>
+                <button type="button" className="secondary-btn" onClick={handlePaste} title="Paste from clipboard">
+                  <ClipboardPaste size={15} />
+                  Paste
+                </button>
+              </div>
+            </div>
+
+            <div className="field-block">
+              <div className="field-label">Format Type</div>
+              <div className="segmented-3">
+                <button
+                  type="button"
+                  className={mode === "audio" ? "seg-btn active" : "seg-btn"}
+                  onClick={() => handleModeChange("audio")}
+                >
+                  <FileAudio size={15} />
+                  <span>MP3 Audio</span>
+                </button>
+                <button
+                  type="button"
+                  className={mode === "video" ? "seg-btn active" : "seg-btn"}
+                  onClick={() => handleModeChange("video")}
+                >
+                  <FileVideo size={15} />
+                  <span>MP4 Video</span>
+                </button>
+                <button
+                  type="button"
+                  className={mode === "image" ? "seg-btn active" : "seg-btn"}
+                  onClick={() => handleModeChange("image")}
+                >
+                  <FileImage size={15} />
+                  <span>Image</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="field-block">
+              <div className="field-header">
+                <div className="field-label">Target Quality</div>
+                {mode !== "image" && (
+                  <button
+                    type="button"
+                    className={`trim-toggle ${trimOpen ? "open" : ""}`}
+                    onClick={() => setTrimOpen((v) => !v)}
+                  >
+                    <Scissors size={13} />
+                    <span>Trim: {trimOpen && trimEnabled ? "On" : "Off"}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="quality-grid">
+                {qualityList.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={selectedFormat === item.id ? "q-btn active" : "q-btn"}
+                    onClick={() => setSelectedFormat(item.id)}
+                  >
+                    <span className="q-main">{item.label}</span>
+                    <span className="q-sub">{item.sub}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {trimOpen && mode !== "image" && (
+              <TrimPanel
+                duration={Math.round(preview?.duration || 0)}
+                startTime={trimStart}
+                endTime={trimEnd}
+                enabled={trimEnabled}
+                onChangeRange={(s, e) => {
+                  setTrimStart(s);
+                  setTrimEnd(e);
+                }}
+                onToggleEnabled={setTrimEnabled}
+                onReset={() => {
+                  setTrimStart(0);
+                  setTrimEnd(Math.round(preview?.duration || 0));
+                }}
+              />
+            )}
+
+            {formError && <div className="error-box">{formError}</div>}
+
+            <button
+              type="button"
+              className="primary-btn full"
+              onClick={handleDownload}
+              disabled={fetchingPreview}
+            >
+              <Download size={16} />
+              <span>{fetchingPreview ? "Fetching details..." : "Download to PC"}</span>
             </button>
           </div>
 
-          <div className="field-block">
-            <div className="field-label">Format Type</div>
-            <div className="segmented-3">
-              <button
-                type="button"
-                className={mode === "audio" ? "seg-btn active" : "seg-btn"}
-                onClick={() => handleModeChange("audio")}
-              >
-                <FileAudio size={15} />
-                <span>MP3 Audio</span>
-              </button>
-              <button
-                type="button"
-                className={mode === "video" ? "seg-btn active" : "seg-btn"}
-                onClick={() => handleModeChange("video")}
-              >
-                <FileVideo size={15} />
-                <span>MP4 Video</span>
-              </button>
-              <button
-                type="button"
-                className={mode === "image" ? "seg-btn active" : "seg-btn"}
-                onClick={() => handleModeChange("image")}
-              >
-                <FileImage size={15} />
-                <span>Image</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="field-block">
-            <div className="field-header">
-              <div className="field-label">Quality</div>
-              {mode !== "image" && (
-                <button
-                  type="button"
-                  className={`trim-toggle ${trimOpen ? "open" : ""}`}
-                  onClick={() => setTrimOpen((v) => !v)}
-                >
-                  <Scissors size={13} />
-                  <span>Trim</span>
-                </button>
-              )}
-            </div>
-
-            <div className="quality-grid">
-              {qualityList.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={selectedFormat === item.id ? "q-btn active" : "q-btn"}
-                  onClick={() => setSelectedFormat(item.id)}
-                >
-                  <span className="q-main">{item.label}</span>
-                  <span className="q-sub">{item.sub}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {trimOpen && mode !== "image" && (
-            <TrimPanel
-              duration={Math.round(preview?.duration || 0)}
-              startTime={trimStart}
-              endTime={trimEnd}
-              enabled={trimEnabled}
-              onChangeRange={(s, e) => {
-                setTrimStart(s);
-                setTrimEnd(e);
-              }}
-              onToggleEnabled={setTrimEnabled}
-              onReset={() => {
-                setTrimStart(0);
-                setTrimEnd(Math.round(preview?.duration || 0));
-              }}
-            />
-          )}
-
-          {formError && <div className="error-box">{formError}</div>}
-
-          <button
-            type="button"
-            className="primary-btn full"
-            onClick={handleDownload}
-            disabled={fetchingPreview}
-          >
-            <Download size={16} />
-            <span>{fetchingPreview ? "Fetching details..." : "Download to PC"}</span>
-          </button>
-
-          {preview && (
+          {preview ? (
             <div className="preview-box">
-              {preview.thumbnail && <img src={preview.thumbnail} alt={preview.title} />}
+              {preview.thumbnail && (
+                <div className="preview-thumb-wrap">
+                  <img src={preview.thumbnail} alt={preview.title} />
+                  {preview.duration > 0 && (
+                    <span className="preview-dur mono">{formatDuration(preview.duration)}</span>
+                  )}
+                </div>
+              )}
               <div className="preview-meta">
                 <div className="preview-title">{preview.title}</div>
-                <div className="preview-sub">
-                  {preview.channel}
-                  {preview.duration > 0 && ` • ${formatDuration(preview.duration)}`}
+                <div className="preview-sub">{preview.channel}</div>
+                <div className="preview-badges">
+                  <span className="mono-badge accent">
+                    {selectedItem?.sub ?? mode.toUpperCase()} · {selectedItem?.label ?? selectedFormat}
+                  </span>
                 </div>
+              </div>
+            </div>
+          ) : (
+            <div className="studio-summary">
+              <div className="studio-summary-label">Output preset</div>
+              <div className="studio-summary-val mono">
+                {selectedItem?.sub ?? mode.toUpperCase()} · {selectedItem?.label ?? selectedFormat}
               </div>
             </div>
           )}
@@ -536,9 +580,16 @@ export function App() {
 
         <section className="panel queue-panel">
           <div className="queue-header">
-            <div>
-              <h2>Local Downloads</h2>
-              <p className="muted">
+            <div className="queue-title-block">
+              <div className="queue-title-row">
+                <h2>Local Downloads</h2>
+                {jobs.length > 0 && (
+                  <span className="mono-badge">
+                    {completedCount} completed · {activeCount} active
+                  </span>
+                )}
+              </div>
+              <p className="muted truncate">
                 Saved directly to <span className="mono">{settings?.download_dir ?? "Downloads"}</span>
               </p>
             </div>

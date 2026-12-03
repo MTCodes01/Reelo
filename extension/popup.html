@@ -10,17 +10,27 @@
     <div class="popup-shell">
       <header class="header">
         <div class="brand">
-          <img src="icons/icon32.png" alt="Reelo" class="brand-icon" />
-          <div>
+          <div class="brand-mark">R</div>
+          <div class="brand-info">
             <div class="brand-title">
-              Reelo <span id="ext-version" class="ver-pill">v1.0.0</span>
+              <span>Reelo</span>
+              <span id="ext-version" class="ver-pill">v1.0.0</span>
             </div>
             <div id="engine-status" class="engine-status">Checking local app...</div>
           </div>
         </div>
         <div class="header-actions">
-          <button id="theme-btn" class="icon-btn" type="button" title="Toggle theme">◐</button>
-          <button id="settings-btn" class="icon-btn" type="button" title="Extension settings">⚙</button>
+          <button id="theme-btn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button id="settings-btn" class="icon-btn" type="button" title="Extension settings" aria-label="Extension settings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
         </div>
       </header>
 
@@ -34,23 +44,7 @@
 
       <!-- Main Downloader View -->
       <main id="main-view" class="view">
-        <div class="field">
-          <label for="url-input">Media URL (current page or paste any link)</label>
-          <div class="url-row">
-            <input
-              id="url-input"
-              type="text"
-              placeholder="https://www.youtube.com/watch?v=..."
-              autocomplete="off"
-            />
-            <button id="use-tab-btn" type="button" class="mini-secondary" title="Use current tab URL">
-              Tab
-            </button>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Download Route</label>
+        <section class="card">
           <div class="route-grid" id="route-grid">
             <button type="button" class="route-btn active" data-route="auto">Auto</button>
             <button type="button" class="route-btn" data-route="desktop">Desktop</button>
@@ -58,33 +52,61 @@
             <button type="button" class="route-btn" data-route="server">Server</button>
           </div>
           <div id="route-hint" class="route-hint"></div>
+        </section>
+
+        <div class="url-row">
+          <div class="url-input-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="url-icon" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <input
+              id="url-input"
+              type="text"
+              aria-label="Media URL"
+              placeholder="https://www.youtube.com/watch?v=..."
+              autocomplete="off"
+            />
+          </div>
+          <button id="use-tab-btn" type="button" class="mini-secondary" title="Use current tab URL">
+            Current Tab
+          </button>
         </div>
 
-        <div class="field">
-          <label>Type</label>
+        <section class="card">
           <div class="type-grid">
-            <button type="button" class="type-btn active" data-mode="audio">MP3 Audio</button>
-            <button type="button" class="type-btn" data-mode="video">MP4 Video</button>
+            <button type="button" class="type-btn active" data-mode="audio">Audio</button>
+            <button type="button" class="type-btn" data-mode="video">Video</button>
             <button type="button" class="type-btn" data-mode="image">Image</button>
           </div>
-        </div>
 
-        <div class="field">
-          <div class="label-row">
-            <label for="format-select">Quality / Format</label>
-            <label id="trim-toggle-wrap" class="trim-check">
+          <div class="format-trim-row">
+            <select id="format-select" aria-label="Quality or format"></select>
+            <label id="trim-toggle-wrap" class="trim-pill">
               <input id="trim-enable" type="checkbox" />
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6" cy="6" r="3"></circle>
+                <circle cx="6" cy="18" r="3"></circle>
+                <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+              </svg>
               <span>Trim</span>
             </label>
           </div>
-          <select id="format-select"></select>
-        </div>
 
-        <div id="trim-box" class="trim-box hidden">
-          <input id="trim-start" type="text" placeholder="Start (00:00)" />
-          <span>→</span>
-          <input id="trim-end" type="text" placeholder="End (00:30)" />
-        </div>
+          <div id="trim-box" class="trim-box hidden">
+            <div class="trim-input-wrap">
+              <span>Start</span>
+              <input id="trim-start" type="text" placeholder="00:00" aria-label="Trim start time" />
+            </div>
+            <span class="trim-sep">to</span>
+            <div class="trim-input-wrap">
+              <span>End</span>
+              <input id="trim-end" type="text" placeholder="00:30" aria-label="Trim end time" />
+            </div>
+          </div>
+        </section>
 
         <div id="preview-card" class="preview-card hidden">
           <img id="preview-thumb" alt="" />
@@ -95,13 +117,18 @@
         </div>
 
         <button id="download-btn" type="button" class="primary-btn">
-          Download Now
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download Now</span>
         </button>
 
         <div id="progress-box" class="progress-box hidden">
           <div class="progress-top">
             <span id="progress-label">Starting...</span>
-            <span id="progress-pct">0%</span>
+            <span id="progress-pct" class="mono">0%</span>
           </div>
           <div class="progress-track">
             <div id="progress-fill" class="progress-fill"></div>

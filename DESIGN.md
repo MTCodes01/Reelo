@@ -71,13 +71,14 @@ Reelo shares one cohesive **Operate-mode** utility design language across three 
 - **Contextual Banners** (only shown when actionable):
   - Update banner (auto-update progress when enabled, or `"New update available"` with manual action when auto-update is disabled).
   - Missing tools banner (one-click `yt-dlp` / `FFmpeg` installer).
-- **2-Column Workspace** (`minmax(380px, 1.05fr)` + `minmax(360px, 1fr)`, collapsing to 1 column below `860px`):
-  - **Left Panel (Composer)**: URL input + Paste, 3-way Type segmented control (`MP3 Audio`, `MP4 Video`, `Image`), Quality grid, collapsible Trim Range panel, full-width primary CTA (`Download to PC`), and metadata preview card.
-  - **Right Panel (Local Downloads Queue)**: Folder & Clear actions + live job cards with format/source badges (`Extension` badge for bridge jobs), progress bar, speed/ETA, Cancel, Open, and Show in Folder.
+- **2-Column Full-Viewport Workspace** (`100vh` shell on `>= 901px` with `clamp(390px, 42%, 510px)` + `minmax(0, 1fr)` and `align-items: stretch`, collapsing to a scrollable 1-column stack below `900px`; window `minWidth: 520`):
+  - **Left Panel (Conversion Studio)**: Panel header (`yt-dlp + ffmpeg`), Source URL input + Paste, 3-way Type segmented control (`MP3 Audio`, `MP4 Video`, `Image`), Target Quality grid + `Trim` toggle chip, collapsible Trim Range panel, full-width primary CTA (`Download to PC`), and bottom-anchored metadata preview / output preset summary card.
+  - **Right Panel (Local Downloads Queue)**: Header with live count pill, Folder & Clear actions, and full-height scrollable `.jobs-list` with format/source badges (`Extension` badge for bridge jobs), `4px` progress bar, speed/ETA, Cancel, Open, and Show in Folder.
 
 ### Browser Extension (`extension/`)
-- Fixed `390px` popup width, `14px` outer padding, compact header with version badge and Desktop App connection status.
-- **Route Switcher**: 4-button grid (`Auto | Desktop | Browser | Server`) with a live 1-line explanation of which route will execute.
+- Compact `390px` popup width (`12px` outer padding), header with `R` badge, version pill, Desktop App connection status, and SVG theme/settings triggers.
+- **Route Switcher Card**: Segmented 4-button pill bar (`Auto | Desktop | Browser | Server`) with a live 1-line explanation of which route will execute.
+- **Format & Trim Card**: 3-way Type selector (`Audio | Video | Image`), Format dropdown + inline `Trim` pill toggle on the same row, and collapsible Start/End timestamp inputs.
 - **On-Page Floating Pill (`content.js`)**: Fixed bottom-right `#6366f1` pill (`999px` radius) shown only on active media views (YouTube watch/shorts/live, Instagram posts/reels/tv, Pinterest pins) and toggleable in Settings.
 
 ---
