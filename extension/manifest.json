@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Reelo - YT, Insta & Pinterest Downloader",
+  "version": "1.0.0",
+  "description": "Hybrid media downloader: auto-uses Reelo Desktop locally, falls back to direct in-browser download, or sends links to your Reelo server.",
+  "icons": {
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Reelo Downloader",
+    "default_icon": {
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "downloads",
+    "storage",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://*.youtube.com/*",
+    "https://youtu.be/*",
+    "https://*.instagram.com/*",
+    "https://*.pinterest.com/*",
+    "https://pin.it/*",
+    "https://*.pinimg.com/*",
+    "https://api.github.com/*",
+    "https://github.com/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://*.instagram.com/*",
+        "https://*.pinterest.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
