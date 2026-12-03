@@ -1016,110 +1016,25 @@ body {
 }
 
 /* ==================== Dedicated Downloads Page ==================== */
-.downloads-body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+.dl-container {
+  max-width: 860px;
 }
 
-.dl-topbar {
-  width: 100%;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-body);
-}
-
-.dl-topbar-inner {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 0.9rem 1.5rem;
-  display: flex;
-  align-items: center;
+.top-nav.dl-top-nav {
+  position: static;
   justify-content: space-between;
-  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.dl-nav-back,
-.dl-nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.84rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color 0.15s ease;
+.dl-main-header {
+  margin-bottom: 2rem;
 }
 
-.dl-nav-back:hover,
-.dl-nav-link:hover {
-  color: var(--text-main);
-}
-
-.dl-topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.dl-theme-btn {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.45rem;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text-muted);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-
-.dl-theme-btn:hover {
-  color: var(--text-main);
-  border-color: var(--primary);
-}
-
-.dl-page-wrap {
-  width: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 2.5rem 1.5rem 3rem;
-  flex: 1;
-}
-
-.dl-header {
-  margin-bottom: 1.75rem;
-}
-
-.dl-header-title {
-  display: flex;
-  align-items: baseline;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.dl-header-title h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-main);
-}
-
-.dl-version-tag {
+.dl-ver-inline {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.78rem;
+  font-size: 0.85em;
+  color: var(--accent-text);
   font-weight: 600;
-  padding: 0.16rem 0.5rem;
-  border-radius: 0.35rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-}
-
-.dl-header-sub {
-  margin-top: 0.45rem;
-  font-size: 0.92rem;
-  color: var(--text-muted);
 }
 
 .dl-stack {
@@ -1131,7 +1046,8 @@ body {
 .dl-panel {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -1160,7 +1076,7 @@ body {
 .dl-app-badge {
   width: 2.6rem;
   height: 2.6rem;
-  border-radius: 0.5rem;
+  border-radius: 0.55rem;
   background: var(--surface-inset);
   border: 1px solid var(--border);
   color: var(--text-main);
@@ -1187,7 +1103,7 @@ body {
   font-size: 0.7rem;
   font-weight: 600;
   padding: 0.12rem 0.48rem;
-  border-radius: 0.3rem;
+  border-radius: 9999px;
   background: rgba(16, 185, 129, 0.14);
   border: 1px solid rgba(16, 185, 129, 0.32);
   color: #10b981;
@@ -1226,8 +1142,8 @@ body {
   justify-content: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.72rem 1rem;
-  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -1318,7 +1234,7 @@ body {
   list-style: none;
   background: var(--surface-inset);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.8rem 0.95rem;
   display: flex;
   flex-direction: column;
@@ -1345,7 +1261,7 @@ body {
 .dl-inset-row {
   background: var(--surface-inset);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   padding: 0.75rem 0.95rem;
   display: flex;
   align-items: center;
@@ -1382,38 +1298,6 @@ body {
 .dl-pwa-hint a {
   color: var(--accent-text);
   text-decoration: none;
-}
-
-.dl-footer {
-  width: 100%;
-  border-top: 1px solid var(--border);
-}
-
-.dl-footer-inner {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 1rem 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.dl-footer-right {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.dl-footer-right a {
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.dl-footer-right a:hover {
-  color: var(--text-main);
 }
 
 .footer-links {
@@ -1513,14 +1397,9 @@ body {
 }
 
 @media (max-width: 640px) {
-  .dl-page-wrap {
-    padding: 1.5rem 1rem 2rem;
-  }
-
-  .dl-topbar-inner,
-  .dl-footer-inner {
-    padding-left: 1rem;
-    padding-right: 1rem;
+  .top-nav.dl-top-nav {
+    flex-wrap: wrap;
+    gap: 0.6rem;
   }
   .top-nav {
     position: static;
