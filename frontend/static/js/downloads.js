@@ -9,9 +9,10 @@ function setTheme(theme, persist = true) {
   if (themeToggle) {
     themeToggle.setAttribute('aria-pressed', String(isLight));
     themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+    themeToggle.title = isLight ? 'Switch to dark theme' : 'Switch to light theme';
     themeToggle.innerHTML = isLight
-      ? '<i class="fa-solid fa-moon" aria-hidden="true"></i><span>Dark mode</span>'
-      : '<i class="fa-solid fa-sun" aria-hidden="true"></i><span>Light mode</span>';
+      ? '<i class="fa-solid fa-moon" aria-hidden="true"></i>'
+      : '<i class="fa-solid fa-sun" aria-hidden="true"></i>';
   }
 
   if (persist) {
