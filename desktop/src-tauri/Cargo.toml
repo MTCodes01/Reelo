@@ -1,6 +1,6 @@
 [package]
 name = "reelo-desktop"
-version = "1.1.0"
+version = "1.1.1"
 description = "Reelo Desktop - Local YouTube, Instagram & Pinterest Downloader"
 authors = ["Reelo Contributors"]
 edition = "2021"

@@ -140,8 +140,9 @@ export function App() {
           setUpdateBusy(true);
           try {
             await invoke("install_app_update_cmd");
-          } catch {
+          } catch (err) {
             setAutoUpdatingMsg(null);
+            setFormError(`Auto-update failed: ${String(err)}`);
           } finally {
             setUpdateBusy(false);
           }
@@ -345,7 +346,7 @@ export function App() {
           <div className="brand-mark">R</div>
           <div>
             <div className="brand-title">
-              Reelo Desktop <span className="version-tag">v{updateInfo?.current_version ?? "1.1.0"}</span>
+              Reelo Desktop <span className="version-tag">v{updateInfo?.current_version ?? "1.1.1"}</span>
             </div>
             <div className="brand-sub">Direct local conversion on your PC — no server required</div>
           </div>

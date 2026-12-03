@@ -129,8 +129,20 @@ pub async fn check_updates(app: &AppHandle) -> UpdateInfo {
 }
 
 pub async fn install_update(app: &AppHandle) -> Result<(), String> {
-    let updater = app
-        .updater()
+    let mut builder = app.updater_builder();
+
+    // Ensure NSIS installs into the exact directory of the running executable
+    // so pinned Taskbar / Start Menu shortcuts always point to the updated binary.
+    #[cfg(target_os = "windows")]
+    if let Some(install_dir) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+    {
+        builder = builder.installer_arg(format!("/D={}", install_dir.display()));
+    }
+
+    let updater = builder
+        .build()
         .map_err(|e| format!("Updater unavailable: {e}"))?;
     let update = updater
         .check()
