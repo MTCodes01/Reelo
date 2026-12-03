@@ -28,7 +28,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
@@ -48,7 +51,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZGRjAwMDAwMDAwMDAwMDAKUldRQUNBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQo=",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVDNTU1M0YzQUQyNjYxRDUKUldUVllTYXQ4MU5WN043Z0R5d3R1b2x4cDkzZkI5SUxNaFBsd1JCS3BYT2dZODA5Sm00TTh5ZWoK",
       "endpoints": [
         "https://github.com/MTCodes01/Reelo/releases/latest/download/latest.json"
       ],

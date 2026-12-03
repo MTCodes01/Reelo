@@ -37,16 +37,16 @@ jobs:
           $ver = "${{ steps.version.outputs.version }}"
           $pkg = Get-Content "desktop/package.json" -Raw | ConvertFrom-Json
           $pkg.version = $ver
-          $pkg | ConvertTo-Json -Depth 10 | Set-Content "desktop/package.json"
+          ($pkg | ConvertTo-Json -Depth 10) | Out-File -FilePath "desktop/package.json" -Encoding utf8NoBOM
 
           $conf = Get-Content "desktop/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
           $conf.version = $ver
           if ("${{ secrets.TAURI_UPDATER_PUBKEY }}") {
             $conf.plugins.updater.pubkey = "${{ secrets.TAURI_UPDATER_PUBKEY }}"
           }
-          $conf | ConvertTo-Json -Depth 10 | Set-Content "desktop/src-tauri/tauri.conf.json"
+          ($conf | ConvertTo-Json -Depth 10) | Out-File -FilePath "desktop/src-tauri/tauri.conf.json" -Encoding utf8NoBOM
 
-          (Get-Content "desktop/src-tauri/Cargo.toml" -Raw) -replace '^version\s*=\s*"[^"]+"', "version = `"$ver`"" | Set-Content "desktop/src-tauri/Cargo.toml"
+          (Get-Content "desktop/src-tauri/Cargo.toml" -Raw) -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$ver`"" | Out-File -FilePath "desktop/src-tauri/Cargo.toml" -Encoding utf8NoBOM -NoNewline
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -98,15 +98,21 @@ jobs:
         run: |
           if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
             Write-Host "TAURI_SIGNING_PRIVATE_KEY not set; building unsigned installers."
-            npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+            '{"bundle":{"createUpdaterArtifacts":false}}' | Out-File -FilePath "src-tauri/tauri.unsigned.json" -Encoding utf8NoBOM
+            npx tauri build --config src-tauri/tauri.unsigned.json
           } else {
             npx tauri build
           }
 
       - name: Generate latest.json for Tauri auto-updater
-        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         shell: pwsh
         run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+            Write-Host "Skipping latest.json because TAURI_SIGNING_PRIVATE_KEY is not set."
+            exit 0
+          }
           $ver = "${{ steps.version.outputs.version }}"
           $tag = "${{ steps.version.outputs.tag }}"
           $sigFile = Get-ChildItem "desktop/src-tauri/target/release/bundle/nsis/*.exe.sig" | Select-Object -First 1
@@ -124,7 +130,7 @@ jobs:
                 }
               }
             }
-            $manifest | ConvertTo-Json -Depth 6 | Set-Content "desktop/src-tauri/target/release/bundle/latest.json"
+            ($manifest | ConvertTo-Json -Depth 6) | Out-File -FilePath "desktop/src-tauri/target/release/bundle/latest.json" -Encoding utf8NoBOM
           }
 
       - name: Upload desktop installers as workflow artifacts
