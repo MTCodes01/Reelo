@@ -1,7 +1,7 @@
 // ==================== Configuration ====================
 const API_BASE_URL = '/api';
-const POLL_INITIAL_MS = 1000;   // first poll after 1 s
-const POLL_MAX_MS    = 10000;  // back off up to 10 s when tab hidden
+const POLL_INITIAL_MS = 400;    // first poll quickly after 400 ms
+const POLL_MAX_MS    = 10000;   // back off up to 10 s when tab hidden
 
 // ==================== State Management ====================
 let currentJobId = null;
@@ -488,12 +488,15 @@ async function fetchVideoInfo(url) {
     }
 }
 
-async function startConversion(url, format, startTime = null, endTime = null) {
+async function startConversion(url, format, startTime = null, endTime = null, videoInfo = null) {
     try {
         const payload = { url, format };
         if (startTime !== null && endTime !== null) {
             payload.start_time = startTime;
             payload.end_time = endTime;
+        }
+        if (videoInfo) {
+            payload.video_info = videoInfo;
         }
         const response = await axios.post(`${API_BASE_URL}/convert`, payload);
         return response.data;
@@ -571,9 +574,8 @@ function startProgressPolling(jobId) {
                 showError(status.error || 'Conversion failed. Please try again.');
             } else {
                 updateProgress(status.message || 'Processing...', status.progress || 0);
-                // Use a gentle 2-second poll interval during active processing
-                // so the UI stays responsive without hammering the server.
-                delay = 2000;
+                // Poll every 800 ms during active conversion for responsive live progress
+                delay = 800;
                 pollTimer = setTimeout(poll, delay);
             }
         } catch (error) {
@@ -852,11 +854,15 @@ async function handleConvert() {
     }
     
     setLoading(true);
-    
+    elements.downloadSection.classList.add('hidden');
+    elements.errorSection.classList.add('hidden');
+    elements.progressSection.classList.remove('hidden');
+
     try {
         // Fetch or re-use video info
         let videoInfo = trimState.cachedVideoInfo;
         if (!videoInfo || trimState.sourceUrl !== url) {
+            updateProgress('Fetching video details...', 5);
             videoInfo = await fetchVideoInfo(url);
             trimState.cachedVideoInfo = videoInfo;
             trimState.sourceUrl = url;
@@ -866,15 +872,13 @@ async function handleConvert() {
             }
         }
         displayVideoPreview(videoInfo);
-        
-        // Start conversion
-        const conversionResponse = await startConversion(url, selectedFormat, startTime, endTime);
+        elements.progressSection.classList.remove('hidden');
+        updateProgress('Starting download...', 8);
+
+        // Start conversion (pass prefetched videoInfo so backend skips duplicate lookup)
+        const conversionResponse = await startConversion(url, selectedFormat, startTime, endTime, videoInfo);
         currentJobId = conversionResponse.job_id;
-        
-        // Show progress section
-        showSection(elements.progressSection);
-        updateProgress('Starting conversion...', 0);
-        
+
         // Start polling for progress
         startProgressPolling(currentJobId);
         

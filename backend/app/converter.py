@@ -601,14 +601,20 @@ class VideoConverter:
             _t_download_end: list = []
 
             def on_worker_event(ev: dict):
-                if ev.get('status') == 'downloading':
+                status = ev.get('status')
+                if status == 'downloading':
                     jobs[job_id].progress = ev.get('progress', jobs[job_id].progress)
                     jobs[job_id].message = ev.get('message', jobs[job_id].message)
-                elif ev.get('status') == 'finished':
+                elif status == 'finished':
                     if not _t_download_end:
                         _t_download_end.append(time.monotonic())
-                    jobs[job_id].progress = 85
-                    jobs[job_id].message = "Processing..."
+                    jobs[job_id].progress = ev.get('progress', 84)
+                    jobs[job_id].message = ev.get('message', "Download complete. Preparing conversion...")
+                elif status == 'postprocessing':
+                    if not _t_download_end:
+                        _t_download_end.append(time.monotonic())
+                    jobs[job_id].progress = ev.get('progress', jobs[job_id].progress)
+                    jobs[job_id].message = ev.get('message', "Converting...")
 
             worker_payload = {
                 "url": url,
@@ -981,7 +987,7 @@ class VideoConverter:
                 proc.stdin.close()
 
             if proc.stdout:
-                for line in proc.stdout:
+                for line in iter(proc.stdout.readline, ""):
                     if line.startswith("REELO_EVT:"):
                         try:
                             on_event(json.loads(line[10:].strip()))

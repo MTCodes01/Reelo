@@ -21,12 +21,22 @@ class FormatType(str, Enum):
     IMAGE_JPEG = "image-jpeg"
 
 
+class VideoInfo(BaseModel):
+    """Video metadata response"""
+    title: str
+    channel: str
+    duration: float  # in seconds
+    thumbnail: str
+    video_id: str
+
+
 class ConvertRequest(BaseModel):
     """Request model for video conversion"""
     url: str = Field(..., description="YouTube video URL")
     format: FormatType = Field(..., description="Output format")
     start_time: Optional[float] = Field(None, description="Trim start time in seconds")
     end_time: Optional[float] = Field(None, description="Trim end time in seconds")
+    video_info: Optional[VideoInfo] = Field(None, description="Optional prefetched metadata")
 
     class Config:
         json_schema_extra = {
@@ -37,15 +47,6 @@ class ConvertRequest(BaseModel):
                 "end_time": 45.0
             }
         }
-
-
-class VideoInfo(BaseModel):
-    """Video metadata response"""
-    title: str
-    channel: str
-    duration: float  # in seconds
-    thumbnail: str
-    video_id: str
 
 
 class JobStatus(BaseModel):

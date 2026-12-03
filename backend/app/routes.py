@@ -52,11 +52,15 @@ async def convert_video(request: ConvertRequest, background_tasks: BackgroundTas
             if end_time is not None and end_time <= start_time:
                 raise HTTPException(status_code=400, detail="End time must be greater than start time")
 
-        # Create job immediately — don't re-fetch video info here since the
-        # frontend already fetched it via /api/info.  Starting the background
-        # task right away saves 5-10 s of redundant yt-dlp metadata work.
+        # Create job immediately — pass prefetched video_info if the frontend
+        # already fetched it via /api/info so convert_video skips a redundant
+        # 5-10 s yt-dlp metadata call.
         job_id = create_job(request.url, request.format, start_time=start_time, end_time=end_time)
-        
+        if request.video_info:
+            job = get_job_status(job_id)
+            if job:
+                job.video_title = request.video_info.title
+
         # Start conversion in background
         background_tasks.add_task(
             converter.convert_video,
@@ -64,6 +68,7 @@ async def convert_video(request: ConvertRequest, background_tasks: BackgroundTas
             request.url,
             request.format,
             website_url,
+            prefetched_info=request.video_info,
             start_time=start_time,
             end_time=end_time,
         )

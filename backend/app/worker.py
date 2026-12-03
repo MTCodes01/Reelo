@@ -15,6 +15,12 @@ import yt_dlp
 from .converter import VideoConverter
 from .models import FormatType
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _clean(text: str) -> str:
+    return _ANSI_RE.sub("", text or "").strip()
+
 
 def _emit(event: dict) -> None:
     print("REELO_EVT:" + json.dumps(event), flush=True)
@@ -50,24 +56,60 @@ def main() -> int:
     def progress_hook(d: dict) -> None:
         status = d.get("status")
         if status == "downloading":
-            percent_str = d.get("_percent_str", "0%")
-            match = re.search(r"([0-9.]+)", percent_str)
-            if match:
-                clean_percent = match.group(1)
-                progress = min(int(float(clean_percent) * 0.8), 80)
+            pct_val = None
+            downloaded = d.get("downloaded_bytes")
+            total = d.get("total_bytes") or d.get("total_bytes_estimate")
+            if isinstance(downloaded, (int, float)) and isinstance(total, (int, float)) and total > 0:
+                pct_val = min(100.0, max(0.0, (downloaded / total) * 100.0))
+            else:
+                percent_str = _clean(d.get("_percent_str", ""))
+                match = re.search(r"([0-9]+(?:\.[0-9]+)?)", percent_str)
+                if match:
+                    pct_val = float(match.group(1))
+
+            if pct_val is not None:
+                progress = max(12, min(int(12 + pct_val * 0.70), 82))
+                speed = _clean(d.get("_speed_str", ""))
+                eta = _clean(d.get("_eta_str", ""))
+                extras = []
+                if speed and speed != "Unknown B/s" and speed != "N/A":
+                    extras.append(speed)
+                if eta and eta != "Unknown" and eta != "N/A":
+                    extras.append(f"ETA {eta}")
+                suffix = f" ({', '.join(extras)})" if extras else ""
                 _emit({
                     "status": "downloading",
                     "progress": progress,
-                    "message": f"Downloading... {clean_percent}%",
+                    "message": f"Downloading... {pct_val:.1f}%{suffix}",
                 })
         elif status == "finished":
             _emit({
                 "status": "finished",
-                "progress": 85,
-                "message": "Processing...",
+                "progress": 84,
+                "message": "Download complete. Preparing conversion...",
             })
 
+    def postprocessor_hook(d: dict) -> None:
+        if d.get("status") != "started":
+            return
+        pp = d.get("postprocessor", "")
+        if "ExtractAudio" in pp:
+            _emit({"status": "postprocessing", "progress": 88, "message": "Converting audio to MP3..."})
+        elif "Merger" in pp:
+            _emit({"status": "postprocessing", "progress": 88, "message": "Merging video & audio streams..."})
+        elif "ThumbnailsConvertor" in pp:
+            _emit({"status": "postprocessing", "progress": 90, "message": "Converting image format..."})
+        elif "Metadata" in pp:
+            _emit({"status": "postprocessing", "progress": 94, "message": "Writing metadata..."})
+        elif "EmbedThumbnail" in pp:
+            _emit({"status": "postprocessing", "progress": 97, "message": "Embedding cover thumbnail..."})
+        else:
+            _emit({"status": "postprocessing", "progress": 90, "message": "Converting..."})
+
     ydl_opts["progress_hooks"] = [progress_hook]
+    ydl_opts["postprocessor_hooks"] = [postprocessor_hook]
+
+    _emit({"status": "downloading", "progress": 10, "message": "Resolving media streams..."})
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
