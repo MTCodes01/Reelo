@@ -29,6 +29,12 @@
   --gradient-secondary: rgba(236, 72, 153, 0.08);
   --tab-hover: rgba(255, 255, 255, 0.05);
   --focus-glow: rgba(99, 102, 241, 0.1);
+  --surface-subtle: rgba(255, 255, 255, 0.05);
+  --surface-subtle-hover: rgba(255, 255, 255, 0.1);
+  --surface-inset: rgba(15, 23, 42, 0.6);
+  --accent-text: #a5b4fc;
+  --accent-text-strong: #c7d2fe;
+  --error-text: #f87171;
   color-scheme: dark;
 
   /* Borders & Shadows */
@@ -62,6 +68,12 @@
   --gradient-secondary: rgba(236, 72, 153, 0.1);
   --tab-hover: rgba(15, 23, 42, 0.06);
   --focus-glow: rgba(99, 102, 241, 0.16);
+  --surface-subtle: rgba(15, 23, 42, 0.05);
+  --surface-subtle-hover: rgba(15, 23, 42, 0.09);
+  --surface-inset: #f8fafc;
+  --accent-text: #4f46e5;
+  --accent-text-strong: #4338ca;
+  --error-text: #dc2626;
   color-scheme: light;
 }
 
@@ -329,7 +341,7 @@ body {
 }
 
 .trim-toggle-btn {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 9999px;
   color: var(--text-muted);
@@ -364,7 +376,7 @@ body {
 
 .trim-toggle-btn.active-trim {
   border-color: var(--primary);
-  color: #c7d2fe;
+  color: var(--accent-text-strong);
 }
 
 .trim-indicator-dot {
@@ -383,7 +395,7 @@ body {
   padding: 0.1rem 0.4rem;
   border-radius: 9999px;
   background: rgba(99, 102, 241, 0.3);
-  color: #a5b4fc;
+  color: var(--accent-text);
 }
 
 @keyframes trim-pulse {
@@ -457,11 +469,11 @@ body {
 }
 
 .trim-container {
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--surface-inset);
   border: 1px solid rgba(99, 102, 241, 0.25);
   border-radius: var(--radius-sm);
   padding: 1.1rem;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08);
 }
 
 .trim-header-row {
@@ -495,7 +507,7 @@ body {
 .trim-duration-badge {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #a5b4fc;
+  color: var(--accent-text);
   background: rgba(99, 102, 241, 0.15);
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
@@ -575,7 +587,7 @@ body {
 .trim-reset-btn:hover {
   color: var(--text-main);
   border-color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-subtle);
 }
 
 /* Timeline Slider */
@@ -683,7 +695,7 @@ body {
 
 .trim-timeline-status {
   font-size: 0.7rem;
-  color: #a5b4fc;
+  color: var(--accent-text);
   font-weight: 500;
 }
 
@@ -757,7 +769,7 @@ body {
 .trim-validation-msg {
   margin-top: 0.75rem;
   font-size: 0.75rem;
-  color: #f87171;
+  color: var(--error-text);
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -837,7 +849,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   color: var(--text-muted);
   border-radius: var(--radius-sm);
@@ -850,7 +862,7 @@ body {
 }
 
 .error-report-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--surface-subtle-hover);
   color: var(--text-main);
   border-color: rgba(99, 102, 241, 0.4);
   transform: translateY(-1px);
@@ -1018,7 +1030,7 @@ body {
   font-weight: 500;
   padding: 0.45rem 1rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
