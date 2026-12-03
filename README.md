@@ -7,38 +7,29 @@ Reelo is a fast, secure, and private YouTube downloader that allows you to downl
 
 ## ✨ Features
 
-- 🎵 **Multiple Formats**: Download as MP3 or MP4 (360p/720p/1080p)
-- ⚡ **Lightning Fast**: Optimized conversion using yt-dlp and ffmpeg
-- 🎨 **Modern UI**: Beautiful, responsive design with smooth animations
-- 📊 **Progress Tracking**: Real-time conversion status updates
-- 🔒 **Secure**: Automatic file cleanup, rate limiting, and CORS protection
-- 📱 **Mobile Friendly**: Fully responsive design for all devices
-- 🎬 **Video Preview**: See thumbnail, title, and duration before converting
+- 🎵 **Multiple Formats**: Download as MP3 (48–320 kbps), MP4 (360p–4K), or Image (PNG/JPG/JPEG)
+- ✂️ **Interactive Trimming**: Drag timeline handles or enter `MM:SS` timestamps to clip audio & video
+- 💻 **Windows Desktop App (`desktop/`)**: Tauri 2 + React + Rust app that downloads and converts directly on your PC with zero server dependency
+- 🧩 **Hybrid Browser Extension (`extension/`)**: Auto-routes to the local Desktop App when running, falls back to direct in-browser download, or sends links to your remote Reelo server
+- 🔄 **Auto-Update & Alerts**: Automatically updates for users who opt in, and notifies users on older versions when a new GitHub Release ships
+- ⚡ **Lightning Fast**: Optimized conversion using `yt-dlp` and `ffmpeg`
+- 🎨 **Modern UI**: Dark & Light themes across Web, Desktop, and Extension (documented in [DESIGN.md](DESIGN.md))
+- 🔒 **Secure**: Automatic file cleanup, rate limiting, and CORS protection on the web server
 
 ## 📁 Project Structure
 
-```
-YT-Downloader/
-├── frontend/
-│   ├── index.html              # Main landing page
-│   └── static/
-│       ├── css/
-│       │   └── style.css       # Styles with glassmorphism
-│       └── js/
-│           └── app.js          # Frontend logic
-├── backend/
-│   ├── main.py                 # FastAPI application
-│   ├── requirements.txt        # Python dependencies
-│   ├── .env.example            # Environment variables template
-│   └── app/
-│       ├── __init__.py
-│       ├── models.py           # Pydantic models
-│       ├── routes.py           # API endpoints
-│       ├── converter.py        # yt-dlp integration
-│       └── cleanup.py          # File cleanup service
-├── deployment/
-│   ├── ytconverter.service     # systemd service
-│   └── nginx.conf              # Nginx configuration
+```text
+Reelo/
+├── frontend/                   # Web UI & PWA
+├── backend/                    # FastAPI server (yt-dlp + ffmpeg)
+├── desktop/                    # Windows Desktop App (Tauri 2 + React + TypeScript + Rust)
+├── extension/                  # Hybrid Chrome/Edge Manifest V3 Browser Extension
+├── deployment/                 # systemd + Nginx configs
+├── .github/workflows/          # CI & automated GitHub Release workflow (release.yml)
+├── .dockerignore               # Excludes desktop/, extension/, docs from Docker builds
+├── docker-compose.yml
+├── DESIGN.md                   # Cross-surface design system
+├── AGENTS.md                   # Architecture & contributor/agent guide
 └── README.md
 ```
 
@@ -295,6 +286,92 @@ sudo journalctl -u ytconverter -f
 sudo tail -f /var/log/nginx/ytconverter_access.log
 sudo tail -f /var/log/nginx/ytconverter_error.log
 ```
+
+## 💻 Windows Desktop App (`desktop/`)
+
+Built with **Tauri 2 + React + TypeScript + Rust + yt-dlp + FFmpeg**. Downloads and converts locally on the user's PC without connecting to a conversion server, and exposes a local bridge (`http://127.0.0.1:47654`) for the browser extension.
+
+### Running locally in development
+
+1. **Prerequisites**: Node.js 20+, Rust (`rustup`), Visual Studio 2022 C++ Build Tools, WebView2 (pre-installed on Windows 10/11).
+2. **Install dependencies & run**:
+   ```powershell
+   cd desktop
+   npm install
+   npx tauri dev
+   ```
+3. **Tools (`yt-dlp` & `ffmpeg`)**:
+   - The app automatically checks `%LOCALAPPDATA%\Reelo\bin\`, bundled `bin/` resources, and your system `PATH`.
+   - If `yt-dlp` or `ffmpeg` are missing, click **"Install Missing Tools"** in the banner or **Settings -> Local Engine Tools** to download them in one click.
+
+### Building a local Windows installer
+
+```powershell
+cd desktop
+npm run build
+npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
+---
+
+## 🧩 Browser Extension (`extension/`)
+
+A Manifest V3 extension for Chrome, Edge, and Brave supporting:
+- **Auto (Hybrid)**: Automatically uses the local Windows Desktop App if it is running (`http://127.0.0.1:47654`), or falls back to direct in-browser download when a progressive stream/image is detected, or uses your Reelo Server.
+- **Desktop**: Forces local conversion on your PC via Reelo Desktop App (supports all formats & trimming).
+- **Browser**: Direct in-browser download via `chrome.downloads` for direct video/image streams.
+- **Server**: Paste any link or send the active tab URL to your configured Reelo Server URL.
+
+### Loading the extension locally
+
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select the `extension/` folder.
+
+---
+
+## 🚀 Releasing Desktop App & Extension (GitHub Releases & Auto-Updates)
+
+`.github/workflows/release.yml` automatically builds the Windows Desktop installers (`.exe` NSIS + `.msi` with `yt-dlp.exe`, `ffmpeg.exe`, `ffprobe.exe`, and `deno.exe` bundled), packages `reelo-extension-v<version>.zip` + `updates.xml`, and publishes them to **GitHub Releases**.
+
+> **Docker Note**: `.dockerignore` excludes `desktop/`, `extension/`, `DESIGN.md`, `AGENTS.md`, and build artifacts so server Docker deployments remain clean and unaffected.
+
+### 1. One-time setup: Tauri Updater Signing Keys (for silent Desktop auto-updates)
+
+Generate a signing keypair outside the repository:
+```powershell
+cd desktop
+npx tauri signer generate -w "$env:USERPROFILE\.tauri\reelo.key"
+```
+1. Copy the printed **public key** into **GitHub Repository Secrets** as `TAURI_UPDATER_PUBKEY` (and optionally paste it into `desktop/src-tauri/tauri.conf.json` -> `plugins.updater.pubkey`).
+2. Copy the contents of `%USERPROFILE%\.tauri\reelo.key` into **GitHub Repository Secrets** as `TAURI_SIGNING_PRIVATE_KEY`.
+3. If you entered a password, also save it as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+*(If `TAURI_SIGNING_PRIVATE_KEY` is not set yet, the release workflow still builds and publishes unsigned `.exe`/`.msi` installers, and existing users still get `"New update available"` alerts with a download link.)*
+
+### 2. Publish a new release
+
+Ensure everything is merged and tested on `main`, then push a semver tag (`v*`):
+```bash
+git checkout main
+git pull origin main
+git tag v1.0.1
+git push origin v1.0.1
+```
+Or trigger **Actions -> Release Desktop & Extension -> Run workflow** from GitHub and enter the tag (e.g. `v1.0.1`).
+
+### 3. How updates work for users
+
+- **Desktop App**:
+  - Checks GitHub Releases on startup and via **Settings -> Check**.
+  - **Automatic Updates ON (default)**: Downloads the signed update from `latest.json`, installs it, and restarts Reelo automatically.
+  - **Automatic Updates OFF**: Displays a **"New update available (vX.Y.Z)"** banner with an **Update Now / Download Release** button.
+- **Browser Extension**:
+  - Checks GitHub Releases every 6 hours (and via `chrome.runtime.onUpdateAvailable` for CRX/Store installs).
+  - **Allow Automatic Updates ON (default)**: Automatically reloads CRX/Store updates, or downloads the new `reelo-extension-vX.Y.Z.zip` once per version for unpacked/sideloaded installs.
+  - **Allow Automatic Updates OFF**: Shows a `NEW` badge on the toolbar icon and a **"New update available (vX.Y.Z)"** banner inside the popup.
+
+---
 
 ## 🐛 Troubleshooting
 

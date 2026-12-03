@@ -1,7 +1,15 @@
 __pycache__
 venv
 .git
+.github
 .env
 downloads
 *.pyc
 *.pyo
+desktop
+extension
+node_modules
+target
+docs
+DESIGN.md
+AGENTS.md

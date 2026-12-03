@@ -1,0 +1,197 @@
+name: Release Desktop & Extension
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.1)"
+        required: true
+        default: "v1.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-desktop:
+    name: Build Windows Desktop App
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: version
+        shell: pwsh
+        run: |
+          $rawTag = if ("${{ github.event.inputs.tag }}") { "${{ github.event.inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $rawTag.TrimStart("v")
+          echo "tag=$rawTag" >> $env:GITHUB_OUTPUT
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Sync version across desktop manifests
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $pkg = Get-Content "desktop/package.json" -Raw | ConvertFrom-Json
+          $pkg.version = $ver
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content "desktop/package.json"
+
+          $conf = Get-Content "desktop/src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          $conf.version = $ver
+          if ("${{ secrets.TAURI_UPDATER_PUBKEY }}") {
+            $conf.plugins.updater.pubkey = "${{ secrets.TAURI_UPDATER_PUBKEY }}"
+          }
+          $conf | ConvertTo-Json -Depth 10 | Set-Content "desktop/src-tauri/tauri.conf.json"
+
+          (Get-Content "desktop/src-tauri/Cargo.toml" -Raw) -replace '^version\s*=\s*"[^"]+"', "version = `"$ver`"" | Set-Content "desktop/src-tauri/Cargo.toml"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Download Windows bundled binaries (yt-dlp, ffmpeg, deno)
+        shell: pwsh
+        run: |
+          $binDir = "desktop/src-tauri/bin"
+          New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+
+          # yt-dlp.exe
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile "$binDir/yt-dlp.exe"
+
+          # ffmpeg.exe & ffprobe.exe
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "$env:TEMP/ffmpeg.zip"
+          Expand-Archive -Path "$env:TEMP/ffmpeg.zip" -DestinationPath "$env:TEMP/ffmpeg-ext" -Force
+          Get-ChildItem "$env:TEMP/ffmpeg-ext" -Recurse -Include "ffmpeg.exe","ffprobe.exe" | Copy-Item -Destination $binDir -Force
+
+          # deno.exe (for YouTube EJS JS challenge solving)
+          Invoke-WebRequest -Uri "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip" -OutFile "$env:TEMP/deno.zip"
+          Expand-Archive -Path "$env:TEMP/deno.zip" -DestinationPath $binDir -Force
+
+      - name: Install desktop frontend dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Tauri Windows installers (NSIS & MSI)
+        working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+            Write-Host "TAURI_SIGNING_PRIVATE_KEY not set; building unsigned installers."
+            npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          } else {
+            npx tauri build
+          }
+
+      - name: Generate latest.json for Tauri auto-updater
+        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $tag = "${{ steps.version.outputs.tag }}"
+          $sigFile = Get-ChildItem "desktop/src-tauri/target/release/bundle/nsis/*.exe.sig" | Select-Object -First 1
+          $exeFile = Get-ChildItem "desktop/src-tauri/target/release/bundle/nsis/*.exe" | Where-Object { $_.Name -notlike "*.sig" } | Select-Object -First 1
+          if ($sigFile -and $exeFile) {
+            $sig = (Get-Content $sigFile.FullName -Raw).Trim()
+            $manifest = @{
+              version = $ver
+              notes = "Reelo Desktop $tag"
+              pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+              platforms = @{
+                "windows-x86_64" = @{
+                  signature = $sig
+                  url = "https://github.com/${{ github.repository }}/releases/download/$tag/$($exeFile.Name)"
+                }
+              }
+            }
+            $manifest | ConvertTo-Json -Depth 6 | Set-Content "desktop/src-tauri/target/release/bundle/latest.json"
+          }
+
+      - name: Upload desktop installers as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reelo-desktop-windows
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/nsis/*.sig
+            desktop/src-tauri/target/release/bundle/msi/*.msi
+            desktop/src-tauri/target/release/bundle/msi/*.sig
+            desktop/src-tauri/target/release/bundle/latest.json
+
+  package-extension:
+    name: Package Browser Extension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: version
+        run: |
+          RAW_TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${RAW_TAG#v}"
+          echo "tag=$RAW_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Sync extension manifest and updates.xml
+        run: |
+          VER="${{ steps.version.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const m = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
+            m.version = '$VER';
+            fs.writeFileSync('extension/manifest.json', JSON.stringify(m, null, 2) + '\n');
+          "
+          sed -i "s/version=\"[^\"]*\"/version=\"$VER\"/" extension/updates.xml
+
+      - name: Package extension ZIP
+        run: |
+          VER="${{ steps.version.outputs.version }}"
+          mkdir -p dist-ext
+          (cd extension && zip -r "../dist-ext/reelo-extension-v${VER}.zip" .)
+          cp extension/updates.xml dist-ext/updates.xml
+
+      - name: Upload extension package as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: reelo-extension
+          path: dist-ext/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows-desktop, package-extension]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Reelo ${{ github.event.inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*
