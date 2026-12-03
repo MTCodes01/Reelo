@@ -78,9 +78,9 @@ class FileCleanupService:
 
         # ── 2. Evict stale job records ─────────────────────────────────────
         # Terminal jobs (completed/failed) whose file no longer exists.
-        # Orphaned jobs stuck in pending/processing past 2× the retention window
-        # (can happen if the server restarted mid-conversion).
-        orphan_cutoff = datetime.now() - timedelta(hours=self.retention_hours * 2)
+        # Orphaned jobs stuck in pending/processing past max(2× retention, 24h)
+        # so multi-hour conversions are never evicted mid-download.
+        orphan_cutoff = datetime.now() - timedelta(hours=max(self.retention_hours * 2, 24))
         stale_ids = []
         for job_id, job in list(jobs.items()):
             is_terminal = job.status in ("completed", "failed")

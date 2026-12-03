@@ -1,13 +1,11 @@
 // ==================== Configuration ====================
 const API_BASE_URL = '/api';
 const POLL_INITIAL_MS = 1000;   // first poll after 1 s
-const POLL_MAX_MS    = 10000;  // back off up to 10 s
-const POLL_TIMEOUT_MS = 10 * 60 * 1000; // hard stop after 10 min
+const POLL_MAX_MS    = 10000;  // back off up to 10 s when tab hidden
 
 // ==================== State Management ====================
 let currentJobId = null;
 let pollTimer = null;        // setTimeout handle
-let pollTimeoutTimer = null; // hard-stop handle
 let selectedFormat = 'mp3-128'; // Default
 let currentMode = 'audio';
 
@@ -482,9 +480,7 @@ function handleFormatSelect(e) {
 // ==================== API Functions ====================
 async function fetchVideoInfo(url) {
     try {
-        const response = await axios.get(`${API_BASE_URL}/info?url=${encodeURIComponent(url)}`, {
-            timeout: 35000,
-        });
+        const response = await axios.get(`${API_BASE_URL}/info?url=${encodeURIComponent(url)}`);
         return response.data;
     } catch (error) {
         const detail = error.response?.data?.detail || error.message || 'Network error. Please check your connection.';
@@ -499,9 +495,7 @@ async function startConversion(url, format, startTime = null, endTime = null) {
             payload.start_time = startTime;
             payload.end_time = endTime;
         }
-        const response = await axios.post(`${API_BASE_URL}/convert`, payload, {
-            timeout: 15000,
-        });
+        const response = await axios.post(`${API_BASE_URL}/convert`, payload);
         return response.data;
     } catch (error) {
         const detail = error.response?.data?.detail || error.message || 'Network error. Please check your connection.';
@@ -512,12 +506,13 @@ async function startConversion(url, format, startTime = null, endTime = null) {
 async function checkJobStatus(jobId) {
     try {
         const response = await axios.get(`${API_BASE_URL}/status/${jobId}`, {
-            timeout: 15000,
+            timeout: 30000,
         });
         return response.data;
     } catch (error) {
-        const detail = error.response?.data?.detail || error.message || 'Network error. Please check your connection.';
-        throw new Error(detail);
+        const err = new Error(error.response?.data?.detail || error.message || 'Network error. Please check your connection.');
+        err.status = error.response?.status;
+        throw err;
     }
 }
 
@@ -547,22 +542,13 @@ function clearPolling() {
         clearTimeout(pollTimer);
         pollTimer = null;
     }
-    if (pollTimeoutTimer) {
-        clearTimeout(pollTimeoutTimer);
-        pollTimeoutTimer = null;
-    }
 }
 
 function startProgressPolling(jobId) {
     clearPolling();
 
     let delay = POLL_INITIAL_MS;
-
-    // Hard timeout — stop polling after POLL_TIMEOUT_MS no matter what
-    pollTimeoutTimer = setTimeout(() => {
-        clearPolling();
-        showError('Conversion timed out. Please try again.');
-    }, POLL_TIMEOUT_MS);
+    let consecutiveErrors = 0;
 
     async function poll() {
         // Pause while the tab is hidden to save resources
@@ -573,6 +559,7 @@ function startProgressPolling(jobId) {
 
         try {
             const status = await checkJobStatus(jobId);
+            consecutiveErrors = 0;
 
             if (status.status === 'completed') {
                 clearPolling();
@@ -590,8 +577,13 @@ function startProgressPolling(jobId) {
                 pollTimer = setTimeout(poll, delay);
             }
         } catch (error) {
-            clearPolling();
-            showError(error.message);
+            consecutiveErrors += 1;
+            if (error.status === 404 || consecutiveErrors >= 6) {
+                clearPolling();
+                showError(error.message);
+            } else {
+                pollTimer = setTimeout(poll, 3000);
+            }
         }
     }
 

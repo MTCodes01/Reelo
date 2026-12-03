@@ -264,10 +264,30 @@ async function runDesktopOrServerConversion(baseUrl, isDesktop) {
 
   const { job_id: jobId } = await convResp.json();
 
-  for (let i = 0; i < 300; i++) {
-    await new Promise((r) => setTimeout(r, 1200));
-    const stResp = await fetch(`${baseUrl}/api/status/${jobId}`);
-    if (!stResp.ok) throw new Error("Lost connection while polling status");
+  let consecutiveErrors = 0;
+  while (true) {
+    await new Promise((r) => setTimeout(r, 1500));
+    let stResp;
+    try {
+      stResp = await fetch(`${baseUrl}/api/status/${jobId}`);
+    } catch (err) {
+      consecutiveErrors += 1;
+      if (consecutiveErrors >= 6) {
+        throw new Error(err?.message || "Lost connection while polling status");
+      }
+      continue;
+    }
+    if (stResp.status === 404) {
+      throw new Error("Conversion job not found on server");
+    }
+    if (!stResp.ok) {
+      consecutiveErrors += 1;
+      if (consecutiveErrors >= 6) {
+        throw new Error(`Lost connection while polling status (HTTP ${stResp.status})`);
+      }
+      continue;
+    }
+    consecutiveErrors = 0;
     const st = await stResp.json();
 
     if (st.status === "completed") {
@@ -300,8 +320,6 @@ async function runDesktopOrServerConversion(baseUrl, isDesktop) {
 
     setProgress(st.message || "Processing...", st.progress || 10);
   }
-
-  throw new Error("Conversion timed out.");
 }
 
 async function runInBrowserDirect() {

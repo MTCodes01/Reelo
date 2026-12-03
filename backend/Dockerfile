@@ -41,11 +41,12 @@ RUN mkdir -p /app/downloads
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 # Concurrency defaults -- override at runtime via docker-compose environment or -e flag.
-# MAX_WORKERS=2 : concurrent yt-dlp/ffmpeg jobs (safe for 16 GB shared host)
-# FFMPEG_THREADS=2 : CPU threads per ffmpeg invocation (0 = auto, risky on shared hosts)
-ENV MAX_WORKERS=2
+# MAX_WORKERS=4 : concurrent isolated yt-dlp/ffmpeg subprocesses
+# FFMPEG_THREADS=2 : CPU threads per ffmpeg invocation (0 = auto)
+# JOB_TIMEOUT_SECONDS=0 : unlimited total conversion duration
+ENV MAX_WORKERS=4
 ENV FFMPEG_THREADS=2
-ENV JOB_TIMEOUT_SECONDS=600
+ENV JOB_TIMEOUT_SECONDS=0
 
 EXPOSE 7654
 

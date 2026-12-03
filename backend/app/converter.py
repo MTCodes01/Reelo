@@ -24,19 +24,17 @@ logger = logging.getLogger(__name__)
 
 # ── Environment-tunable performance knobs ──────────────────────────────────────
 # MAX_WORKERS  — concurrent yt-dlp/ffmpeg jobs.
-#   On a 16 GB shared server with other containers 2 workers is a safe default.
-#   Each active job may consume 300–600 MB RAM + 1–4 CPU cores during ffmpeg.
-#   Raise to 3 only if the box is lightly loaded and has >= 12 GB free.
-MAX_WORKERS: int = int(os.getenv("MAX_WORKERS", "2"))
+#   4 = responsive multi-user concurrency with isolated subprocesses releasing RAM immediately.
+MAX_WORKERS: int = int(os.getenv("MAX_WORKERS", "4"))
 
 # FFMPEG_THREADS — number of threads ffmpeg uses per conversion.
-#   0 = ffmpeg chooses automatically (uses all cores, aggressive on shared hosts).
+#   0 = ffmpeg chooses automatically (uses all cores, fastest for long conversions).
 #   1-2 = polite on a shared server; slight throughput reduction, much friendlier.
 FFMPEG_THREADS: int = int(os.getenv("FFMPEG_THREADS", "2"))
 
-# Hard wall-clock caps so a stalled yt-dlp/ffmpeg call can never wedge workers
-INFO_TIMEOUT_SECONDS: int = int(os.getenv("INFO_TIMEOUT_SECONDS", "30"))
-JOB_TIMEOUT_SECONDS: int = int(os.getenv("JOB_TIMEOUT_SECONDS", "600"))
+# Optional hard caps (0 = unlimited so long videos/audio never get cut off)
+INFO_TIMEOUT_SECONDS: int = int(os.getenv("INFO_TIMEOUT_SECONDS", "0"))
+JOB_TIMEOUT_SECONDS: int = int(os.getenv("JOB_TIMEOUT_SECONDS", "0"))
 
 
 def _release_memory():
@@ -288,9 +286,11 @@ class VideoConverter:
 
         try:
             loop = asyncio.get_running_loop()
-            info = await asyncio.wait_for(
-                loop.run_in_executor(_info_executor, _fetch),
-                timeout=INFO_TIMEOUT_SECONDS,
+            coro = loop.run_in_executor(_info_executor, _fetch)
+            info = await (
+                asyncio.wait_for(coro, timeout=INFO_TIMEOUT_SECONDS)
+                if INFO_TIMEOUT_SECONDS > 0
+                else coro
             )
             if not info:
                 raise ValueError("No video information returned")
@@ -390,7 +390,7 @@ class VideoConverter:
             'extractor_retries': 2,
             'fragment_retries': 3,
             'skip_unavailable_fragments': True,
-            'socket_timeout': 15,
+            'socket_timeout': 30,
 
             # ── Metadata ───────────────────────────────────────────────────
             'add_metadata': True,
@@ -874,7 +874,6 @@ class VideoConverter:
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
-                    timeout=120,
                 )
                 if trim_res.returncode == 0 and temp_output.exists() and temp_output.stat().st_size > 0:
                     file_path.unlink()
@@ -913,7 +912,6 @@ class VideoConverter:
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
-                    timeout=120,
                 )
                 if reencode_res.returncode == 0 and temp_output.exists() and temp_output.stat().st_size > 0:
                     file_path.unlink()
@@ -959,9 +957,11 @@ class VideoConverter:
             except Exception:
                 pass
 
-        timer = threading.Timer(JOB_TIMEOUT_SECONDS, _kill_on_timeout)
-        timer.daemon = True
-        timer.start()
+        timer = None
+        if JOB_TIMEOUT_SECONDS > 0:
+            timer = threading.Timer(JOB_TIMEOUT_SECONDS, _kill_on_timeout)
+            timer.daemon = True
+            timer.start()
 
         stderr_lines = []
 
@@ -991,7 +991,8 @@ class VideoConverter:
             proc.wait()
             stderr_thread.join(timeout=2)
         finally:
-            timer.cancel()
+            if timer is not None:
+                timer.cancel()
 
         if timed_out.is_set():
             raise TimeoutError(f"Conversion timed out after {JOB_TIMEOUT_SECONDS}s")
