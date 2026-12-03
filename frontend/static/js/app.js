@@ -132,9 +132,17 @@ function normalizeYouTubeUrl(url) {
     // Convert YouTube Music URLs to standard watch URLs
     // Example: music.youtube.com/watch?v=... -> www.youtube.com/watch?v=...
     if (url.includes('music.youtube.com')) {
-        return url.replace('music.youtube.com', 'www.youtube.com');
+        url = url.replace('music.youtube.com', 'www.youtube.com');
     }
-    
+
+    // Strip playlist / Radio Mix params (?list=RD..., &index=..., &start_radio=...)
+    // when a single video ID is present so only the selected track is downloaded.
+    const videoId = extractVideoId(url);
+    if (videoId && (url.includes('youtube.com/watch') || url.includes('youtu.be/'))) {
+        const protocol = url.startsWith('http://') ? 'http://' : 'https://';
+        return `${protocol}www.youtube.com/watch?v=${videoId}`;
+    }
+
     return url;
 }
 
@@ -154,8 +162,8 @@ function isValidUrl(url) {
 
 function extractVideoId(url) {
     const patterns = [
-        /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/,
-        /youtube\.com\/watch\?.*v=([^&\s]+)/,
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s?]+)/,
+        /youtube\.com\/watch\?.*v=([^&\s?]+)/,
         /youtube\.com\/shorts\/([^&\s?]+)/,
         /youtube\.com\/live\/([^&\s?]+)/
     ];

@@ -69,20 +69,38 @@ logger.info(
 
 def normalize_youtube_url(url: str) -> str:
     """
-    Convert YouTube Shorts URLs to standard watch URLs.
-    Example: youtube.com/shorts/Ir02lSLUmSQ -> youtube.com/watch?v=Ir02lSLUmSQ
+    Normalize YouTube URLs to single-video watch URLs and strip Mix/playlist params
+    (e.g. ?list=RD..., &index=..., &start_radio=...) so yt-dlp never stalls
+    extracting an entire Radio Mix playlist.
     """
+    from urllib.parse import urlparse, parse_qs
+
+    url = url.strip()
     shorts_pattern = r'(?:youtube\.com/shorts/)([^&\s?]+)'
     match = re.search(shorts_pattern, url)
-
     if match:
         video_id = match.group(1)
-        # Preserve protocol if present
-        if url.startswith('http://') or url.startswith('https://'):
-            protocol = url.split('://')[0] + '://'
-        else:
-            protocol = 'https://'
+        protocol = url.split('://')[0] + '://' if url.startswith(('http://', 'https://')) else 'https://'
         return f"{protocol}www.youtube.com/watch?v={video_id}"
+
+    live_pattern = r'(?:youtube\.com/live/)([^&\s?]+)'
+    live_match = re.search(live_pattern, url)
+    if live_match:
+        video_id = live_match.group(1)
+        protocol = url.split('://')[0] + '://' if url.startswith(('http://', 'https://')) else 'https://'
+        return f"{protocol}www.youtube.com/watch?v={video_id}"
+
+    # Strip playlist/radio params from youtu.be/<id>?list=... or youtube.com/watch?v=<id>&list=...
+    parsed = urlparse(url if '://' in url else f'https://{url}')
+    host = parsed.netloc.lower()
+    if 'youtu.be' in host:
+        vid = parsed.path.lstrip('/').split('/')[0]
+        if vid:
+            return f"{parsed.scheme}://www.youtube.com/watch?v={vid}"
+    if 'youtube.com' in host:
+        qs = parse_qs(parsed.query)
+        if 'v' in qs and qs['v']:
+            return f"{parsed.scheme}://www.youtube.com/watch?v={qs['v'][0]}"
 
     return url
 
@@ -193,6 +211,7 @@ class VideoConverter:
             'quiet': True,
             'no_warnings': True,
             'extract_flat': False,
+            'noplaylist': True,
             'cachedir': False,
             # Don't load/parse format list -- we only need basic metadata
             'skip_download': True,
@@ -373,6 +392,7 @@ class VideoConverter:
             'quiet': True,
             'no_warnings': True,
             'nocolor': True,
+            'noplaylist': True,
 
             # ── Output path ────────────────────────────────────────────────
             # Use the job_id (a plain UUID) as the on-disk filename so we

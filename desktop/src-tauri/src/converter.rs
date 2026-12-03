@@ -60,11 +60,41 @@ pub fn normalize_url(url: &str) -> String {
         }
     }
 
-    if trimmed.contains("music.youtube.com") {
-        return trimmed.replace("music.youtube.com", "www.youtube.com");
+    let work = if trimmed.contains("music.youtube.com") {
+        trimmed.replace("music.youtube.com", "www.youtube.com")
+    } else {
+        trimmed.to_string()
+    };
+
+    if let Ok(re_youtu_be) = Regex::new(r"(?:youtu\.be/)([A-Za-z0-9_-]+)") {
+        if let Some(cap) = re_youtu_be.captures(&work) {
+            if let Some(id) = cap.get(1) {
+                let proto = if work.starts_with("http://") {
+                    "http://"
+                } else {
+                    "https://"
+                };
+                return format!("{proto}www.youtube.com/watch?v={}", id.as_str());
+            }
+        }
     }
 
-    trimmed.to_string()
+    if work.contains("youtube.com/watch") {
+        if let Ok(re_v) = Regex::new(r"[?&]v=([A-Za-z0-9_-]+)") {
+            if let Some(cap) = re_v.captures(&work) {
+                if let Some(id) = cap.get(1) {
+                    let proto = if work.starts_with("http://") {
+                        "http://"
+                    } else {
+                        "https://"
+                    };
+                    return format!("{proto}www.youtube.com/watch?v={}", id.as_str());
+                }
+            }
+        }
+    }
+
+    work
 }
 
 pub fn is_instagram(url: &str) -> bool {
