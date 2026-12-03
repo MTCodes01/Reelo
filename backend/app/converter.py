@@ -1,4 +1,7 @@
 import os
+import sys
+import signal
+import threading
 import random
 import gc
 import uuid
@@ -31,6 +34,10 @@ MAX_WORKERS: int = int(os.getenv("MAX_WORKERS", "2"))
 #   1-2 = polite on a shared server; slight throughput reduction, much friendlier.
 FFMPEG_THREADS: int = int(os.getenv("FFMPEG_THREADS", "2"))
 
+# Hard wall-clock caps so a stalled yt-dlp/ffmpeg call can never wedge workers
+INFO_TIMEOUT_SECONDS: int = int(os.getenv("INFO_TIMEOUT_SECONDS", "30"))
+JOB_TIMEOUT_SECONDS: int = int(os.getenv("JOB_TIMEOUT_SECONDS", "600"))
+
 
 def _release_memory():
     """Force Python to release unused heap memory back to the OS.
@@ -50,12 +57,16 @@ def _release_memory():
 # Job storage (in production, use Redis or a database)
 jobs: Dict[str, JobStatus] = {}
 
-# ── Bounded thread pool ────────────────────────────────────────────────────────
-# Limits concurrent yt-dlp / ffmpeg processes so the container doesn't OOM when
-# multiple users hit the API simultaneously.
-# MAX_WORKERS is read from the environment; default = 2.
+# ── Bounded thread pools ───────────────────────────────────────────────────────
+# Keep metadata (/api/info) separate from downloads so active/slow conversions
+# never block URL previews, and isolate download execution in a killable worker
+# subprocess so a stalled stream or FFmpeg pass cannot exhaust _executor.
+_info_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="yt-dlp-info")
 _executor = ThreadPoolExecutor(max_workers=MAX_WORKERS, thread_name_prefix="yt-dlp")
-logger.info(f"Thread pool created: max_workers={MAX_WORKERS}, ffmpeg_threads={FFMPEG_THREADS}")
+logger.info(
+    f"Thread pools created: max_workers={MAX_WORKERS}, "
+    f"ffmpeg_threads={FFMPEG_THREADS}, job_timeout={JOB_TIMEOUT_SECONDS}s"
+)
 
 
 def normalize_youtube_url(url: str) -> str:
@@ -184,11 +195,13 @@ class VideoConverter:
             'quiet': True,
             'no_warnings': True,
             'extract_flat': False,
+            'cachedir': False,
             # Don't load/parse format list -- we only need basic metadata
             'skip_download': True,
             # Tight timeout for metadata-only fetch: fail fast and let the
             # caller show an error rather than waiting 20 s per retry.
             'socket_timeout': 10,
+            'retries': 1,
             'extractor_retries': 1,
             'ignore_no_formats_error': True,
         }
@@ -251,7 +264,14 @@ class VideoConverter:
                                         '-of', 'default=noprint_wrappers=1:nokey=1',
                                         fmt_url
                                     ]
-                                    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=3)
+                                    res = subprocess.run(
+                                        cmd,
+                                        stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE,
+                                        text=True,
+                                        timeout=3,
+                                    )
                                     if res.returncode == 0 and res.stdout.strip():
                                         info['duration'] = float(res.stdout.strip())
                                         break
@@ -268,7 +288,12 @@ class VideoConverter:
 
         try:
             loop = asyncio.get_running_loop()
-            info = await loop.run_in_executor(_executor, _fetch)
+            info = await asyncio.wait_for(
+                loop.run_in_executor(_info_executor, _fetch),
+                timeout=INFO_TIMEOUT_SECONDS,
+            )
+            if not info:
+                raise ValueError("No video information returned")
 
             return VideoInfo(
                 title=info.get('title', 'Unknown'),
@@ -277,6 +302,9 @@ class VideoConverter:
                 thumbnail=info.get('thumbnail', ''),
                 video_id=info.get('id', '')
             )
+        except asyncio.TimeoutError:
+            logger.error(f"Timed out fetching video info after {INFO_TIMEOUT_SECONDS}s")
+            raise ValueError("Timed out fetching video info. Please try again.")
         except Exception as e:
             logger.error(f"Error fetching video info: {e}")
             raise ValueError(f"Failed to fetch video info: {str(e)}")
@@ -355,20 +383,22 @@ class VideoConverter:
             'outtmpl': str(self.download_dir / f'{job_id}.%(ext)s'),
 
             # ── Network / anti-403 ─────────────────────────────────────────
+            'cachedir': False,
             'force_ipv4': True,
             'nocheckcertificate': True,
-            'extractor_retries': 3,
-            'fragment_retries': 10,
+            'retries': 2,
+            'extractor_retries': 2,
+            'fragment_retries': 3,
             'skip_unavailable_fragments': True,
-            'socket_timeout': 30,
+            'socket_timeout': 15,
 
             # ── Metadata ───────────────────────────────────────────────────
             'add_metadata': True,
             'ignore_no_formats_error': True,
             'postprocessor_args': {
-                # Pass thread limit to all ffmpeg invocations so a single
-                # conversion doesn't monopolise all CPU cores on the host.
-                'ffmpeg': ['-metadata', f'comment={website_url}'] + thread_args,
+                # Pass -nostdin and thread limit to all ffmpeg invocations so a
+                # single conversion never hangs on stdin or monopolises CPU cores.
+                'ffmpeg': ['-nostdin', '-metadata', f'comment={website_url}'] + thread_args,
             },
         }
 
@@ -566,36 +596,34 @@ class VideoConverter:
             )
 
             # ── Timing probes ──────────────────────────────────────────────
-            # We instrument the yt-dlp progress hook to capture the exact
-            # moment the download phase ends and post-processing begins.
-            # These times are stored in the job so callers of /api/status
-            # can identify whether the bottleneck is network or ffmpeg.
+            # We track when the download phase ends and post-processing begins.
             _t_download_start = time.monotonic()
-            _t_download_end: list = []  # mutated from inside the hook closure
+            _t_download_end: list = []
 
-            # Progress hook -- runs inside the worker thread, so only mutate
-            # simple Python objects (no async calls here).
-            def progress_hook(d):
-                if d['status'] == 'downloading':
-                    try:
-                        percent_str = d.get('_percent_str', '0%')
-                        match = re.search(r'([0-9.]+)', percent_str)
-                        if match:
-                            clean_percent = match.group(1)
-                            jobs[job_id].progress = min(int(float(clean_percent) * 0.8), 80)
-                            jobs[job_id].message = f"Downloading... {clean_percent}%"
-                    except Exception as e:
-                        logger.warning(f"Error parsing progress hook: {e}")
-                elif d['status'] == 'finished':
-                    # Capture download finish time once
+            def on_worker_event(ev: dict):
+                if ev.get('status') == 'downloading':
+                    jobs[job_id].progress = ev.get('progress', jobs[job_id].progress)
+                    jobs[job_id].message = ev.get('message', jobs[job_id].message)
+                elif ev.get('status') == 'finished':
                     if not _t_download_end:
                         _t_download_end.append(time.monotonic())
                     jobs[job_id].progress = 85
                     jobs[job_id].message = "Processing..."
 
-            ydl_opts['progress_hooks'] = [progress_hook]
+            worker_payload = {
+                "url": url,
+                "format": format_type.value,
+                "website_url": website_url,
+                "duration": video_info.duration,
+                "job_id": job_id,
+                "start_time": start_time,
+                "end_time": end_time,
+                "download_dir": str(self.download_dir),
+            }
 
-            # Run the blocking download/ffmpeg work in the bounded thread pool
+            # Run the blocking download/ffmpeg work in an isolated child process
+            # managed by the bounded thread pool so stalled streams can be killed
+            # cleanly after JOB_TIMEOUT_SECONDS without wedging _executor.
             loop = asyncio.get_running_loop()
 
             is_trim = start_time is not None and end_time is not None and end_time > start_time
@@ -625,11 +653,15 @@ class VideoConverter:
 
                 prog_task = asyncio.create_task(_track_trim_progress())
                 try:
-                    await loop.run_in_executor(_executor, self._download_video, url, ydl_opts)
+                    await loop.run_in_executor(
+                        _executor, self._run_worker_subprocess, worker_payload, on_worker_event
+                    )
                 finally:
                     prog_task.cancel()
             else:
-                await loop.run_in_executor(_executor, self._download_video, url, ydl_opts)
+                await loop.run_in_executor(
+                    _executor, self._run_worker_subprocess, worker_payload, on_worker_event
+                )
 
             # Record timing: download vs post-processing
             t_after_download = time.monotonic()
@@ -752,7 +784,14 @@ class VideoConverter:
                 "-of", "json",
                 str(file_path)
             ]
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+            res = subprocess.run(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=10,
+            )
             if res.returncode == 0:
                 data = json.loads(res.stdout)
                 for stream in data.get("streams", []):
@@ -784,7 +823,14 @@ class VideoConverter:
                 "-of", "default=noprint_wrappers=1:nokey=1",
                 str(file_path)
             ]
-            result = subprocess.run(probe_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+            result = subprocess.run(
+                probe_cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=10,
+            )
             if result.returncode == 0 and result.stdout.strip():
                 actual_duration = float(result.stdout.strip())
                 expected_duration = end_time - start_time
@@ -825,6 +871,7 @@ class VideoConverter:
 
                 trim_res = subprocess.run(
                     ffmpeg_cmd,
+                    stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     timeout=120,
@@ -863,6 +910,7 @@ class VideoConverter:
 
                 reencode_res = subprocess.run(
                     reencode_cmd,
+                    stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     timeout=120,
@@ -874,6 +922,82 @@ class VideoConverter:
         except Exception as e:
             logger.warning(f"Precision trim verification error: {e}")
         return file_path
+
+    def _run_worker_subprocess(self, payload: dict, on_event):
+        """Run a single yt-dlp download/conversion in an isolated child process.
+
+        Enforces JOB_TIMEOUT_SECONDS and kills the whole process group on timeout
+        so a hung network socket, JS runtime, or FFmpeg process can never wedge
+        the thread pool across requests.
+        """
+        backend_root = str(Path(__file__).resolve().parent.parent)
+        popen_kwargs = {
+            "cwd": backend_root,
+            "stdin": subprocess.PIPE,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+            "bufsize": 1,
+        }
+        if os.name != "nt":
+            popen_kwargs["start_new_session"] = True
+
+        proc = subprocess.Popen([sys.executable, "-m", "app.worker"], **popen_kwargs)
+
+        timed_out = threading.Event()
+
+        def _kill_on_timeout():
+            timed_out.set()
+            logger.error(f"Job {payload.get('job_id')} timed out after {JOB_TIMEOUT_SECONDS}s; killing worker")
+            try:
+                if os.name != "nt":
+                    os.killpg(proc.pid, signal.SIGKILL)
+                else:
+                    proc.kill()
+            except Exception:
+                pass
+
+        timer = threading.Timer(JOB_TIMEOUT_SECONDS, _kill_on_timeout)
+        timer.daemon = True
+        timer.start()
+
+        stderr_lines = []
+
+        def _drain_stderr():
+            if proc.stderr:
+                for line in proc.stderr:
+                    stripped = line.strip()
+                    if stripped:
+                        stderr_lines.append(stripped)
+
+        stderr_thread = threading.Thread(target=_drain_stderr, daemon=True)
+        stderr_thread.start()
+
+        try:
+            if proc.stdin:
+                proc.stdin.write(json.dumps(payload))
+                proc.stdin.close()
+
+            if proc.stdout:
+                for line in proc.stdout:
+                    if line.startswith("REELO_EVT:"):
+                        try:
+                            on_event(json.loads(line[10:].strip()))
+                        except Exception:
+                            pass
+
+            proc.wait()
+            stderr_thread.join(timeout=2)
+        finally:
+            timer.cancel()
+
+        if timed_out.is_set():
+            raise TimeoutError(f"Conversion timed out after {JOB_TIMEOUT_SECONDS}s")
+        if proc.returncode != 0:
+            err_msg = "\n".join(stderr_lines[-5:]).strip() or f"Worker exited with code {proc.returncode}"
+            raise RuntimeError(err_msg)
 
     def _download_video(self, url: str, ydl_opts: dict):
         """Synchronous download function -- runs inside the thread pool."""

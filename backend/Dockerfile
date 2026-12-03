@@ -18,7 +18,10 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install runtime dependencies (ffmpeg and nodejs for JS challenges)
+# Copy Deno binary (recommended JS runtime for yt-dlp EJS challenge solving)
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
+# Install runtime dependencies (ffmpeg and nodejs fallback for JS challenges)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     nodejs \
@@ -42,6 +45,7 @@ ENV PYTHONUNBUFFERED=1
 # FFMPEG_THREADS=2 : CPU threads per ffmpeg invocation (0 = auto, risky on shared hosts)
 ENV MAX_WORKERS=2
 ENV FFMPEG_THREADS=2
+ENV JOB_TIMEOUT_SECONDS=600
 
 EXPOSE 7654
 

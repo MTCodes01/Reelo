@@ -482,7 +482,9 @@ function handleFormatSelect(e) {
 // ==================== API Functions ====================
 async function fetchVideoInfo(url) {
     try {
-        const response = await axios.get(`${API_BASE_URL}/info?url=${encodeURIComponent(url)}`);
+        const response = await axios.get(`${API_BASE_URL}/info?url=${encodeURIComponent(url)}`, {
+            timeout: 35000,
+        });
         return response.data;
     } catch (error) {
         const detail = error.response?.data?.detail || error.message || 'Network error. Please check your connection.';
@@ -497,7 +499,9 @@ async function startConversion(url, format, startTime = null, endTime = null) {
             payload.start_time = startTime;
             payload.end_time = endTime;
         }
-        const response = await axios.post(`${API_BASE_URL}/convert`, payload);
+        const response = await axios.post(`${API_BASE_URL}/convert`, payload, {
+            timeout: 15000,
+        });
         return response.data;
     } catch (error) {
         const detail = error.response?.data?.detail || error.message || 'Network error. Please check your connection.';
@@ -507,7 +511,9 @@ async function startConversion(url, format, startTime = null, endTime = null) {
 
 async function checkJobStatus(jobId) {
     try {
-        const response = await axios.get(`${API_BASE_URL}/status/${jobId}`);
+        const response = await axios.get(`${API_BASE_URL}/status/${jobId}`, {
+            timeout: 15000,
+        });
         return response.data;
     } catch (error) {
         const detail = error.response?.data?.detail || error.message || 'Network error. Please check your connection.';
