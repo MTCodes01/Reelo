@@ -120,10 +120,22 @@ _CHROME_USER_AGENTS = [
     'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
 ]
 
-# YouTube extractor arguments: prioritize tv_samsung and visionos clients to avoid SABR missing URLs
+# Primary YouTube clients (fast, avoids SABR/PO-token overhead).
+# worker.py falls back to extended web/mobile clients only if primary fails.
 _YOUTUBE_EXTRACTOR_ARGS = {
     'youtube': {
-        'player_client': ['tv_samsung', 'visionos', 'web_safari', 'web', 'mweb', 'android', 'ios']
+        'player_client': ['tv_samsung', 'visionos']
+    }
+}
+_YOUTUBE_FALLBACK_EXTRACTOR_ARGS = {
+    'youtube': {
+        'player_client': ['web_safari', 'web', 'mweb', 'android', 'ios']
+    }
+}
+_YOUTUBE_INFO_EXTRACTOR_ARGS = {
+    'youtube': {
+        'player_client': ['tv_samsung', 'visionos'],
+        'player_skip': ['js'],
     }
 }
 
@@ -212,7 +224,6 @@ class VideoConverter:
             'no_warnings': True,
             'extract_flat': False,
             'noplaylist': True,
-            'cachedir': False,
             # Don't load/parse format list -- we only need basic metadata
             'skip_download': True,
             # Tight timeout for metadata-only fetch: fail fast and let the
@@ -229,9 +240,8 @@ class VideoConverter:
             # Remove YouTube-only extractor args (not applicable)
             ydl_opts.pop('extractor_args', None)
         else:
-            # YouTube: enable remote components for JS challenge solving
-            ydl_opts['remote_components'] = ['ejs:github']
-            ydl_opts['extractor_args'] = _YOUTUBE_EXTRACTOR_ARGS
+            # YouTube: fast metadata-only extraction (skip slow JS challenge solving)
+            ydl_opts['extractor_args'] = _YOUTUBE_INFO_EXTRACTOR_ARGS
             yt_cookie = _youtube_cookies()
             if yt_cookie:
                 ydl_opts['cookiefile'] = yt_cookie
@@ -403,7 +413,6 @@ class VideoConverter:
             'outtmpl': str(self.download_dir / f'{job_id}.%(ext)s'),
 
             # ── Network / anti-403 ─────────────────────────────────────────
-            'cachedir': False,
             'force_ipv4': True,
             'nocheckcertificate': True,
             'retries': 2,

@@ -116,6 +116,19 @@ def main() -> int:
             ydl.download([url])
         return 0
     except Exception as exc:
+        # If fast YouTube clients (tv_samsung, visionos) fail, retry once with
+        # extended web/mobile fallback clients before giving up.
+        if "instagram.com" not in url and "instagr.am" not in url:
+            try:
+                from .converter import _YOUTUBE_FALLBACK_EXTRACTOR_ARGS
+                _emit({"status": "downloading", "progress": 10, "message": "Retrying with fallback stream clients..."})
+                fallback_opts = {**ydl_opts, "extractor_args": _YOUTUBE_FALLBACK_EXTRACTOR_ARGS}
+                with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                    ydl.download([url])
+                return 0
+            except Exception as fallback_exc:
+                print(str(fallback_exc), file=sys.stderr, flush=True)
+                return 1
         print(str(exc), file=sys.stderr, flush=True)
         return 1
 
