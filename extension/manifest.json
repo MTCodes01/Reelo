@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reelo - YT, Insta & Pinterest Downloader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Hybrid media downloader: auto-uses Reelo Desktop locally, falls back to direct in-browser download, or sends links to your Reelo server.",
   "icons": {
     "32": "icons/icon32.png",
