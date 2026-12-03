@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+
+# Downloaded / bundled binaries (fetched by CI or in-app installer)
+src-tauri/bin/*.exe
+src-tauri/bin/*.zip
