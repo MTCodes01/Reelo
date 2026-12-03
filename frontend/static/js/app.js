@@ -24,6 +24,7 @@ let trimState = {
 
 // ==================== DOM Elements ====================
 const elements = {
+    themeToggle: document.getElementById('theme-toggle'),
     urlInput: document.getElementById('youtube-url'),
     pasteBtn: document.getElementById('paste-btn'),
     convertBtn: document.getElementById('convert-btn'),
@@ -78,6 +79,30 @@ const elements = {
     errorMessage: document.getElementById('error-message'),
     tryAgainBtn: document.getElementById('try-again-btn')
 };
+
+function setTheme(theme, persist = true) {
+    const isLight = theme === 'light';
+    document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    elements.themeToggle.setAttribute('aria-pressed', String(isLight));
+    elements.themeToggle.setAttribute(
+        'aria-label',
+        `Switch to ${isLight ? 'dark' : 'light'} theme`
+    );
+    elements.themeToggle.innerHTML = `
+        <i class="fa-solid ${isLight ? 'fa-moon' : 'fa-sun'}" aria-hidden="true"></i>
+        <span>${isLight ? 'Dark mode' : 'Light mode'}</span>
+    `;
+
+    if (persist) {
+        localStorage.setItem('reelo-theme', isLight ? 'light' : 'dark');
+    }
+}
+
+setTheme(localStorage.getItem('reelo-theme') === 'light' ? 'light' : 'dark', false);
+elements.themeToggle.addEventListener('click', () => {
+    const nextTheme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    setTheme(nextTheme);
+});
 
 // ==================== Utility Functions ====================
 function normalizeYouTubeUrl(url) {
@@ -998,3 +1023,25 @@ if (currentMode === 'audio') {
 // Set initial active format button and trim UI
 selectFormat(selectedFormat);
 updateTrimUI();
+
+function registerService() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register("/static/js/sw.js");
+    }
+}
+
+let installPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+});
+
+window.addEventListener('DOMContentLoaded', async () => {
+    registerService();
+    if (!installPrompt) {
+        return;
+    }
+    await installPrompt.prompt();
+    installPrompt = null;
+});
