@@ -166,8 +166,34 @@ export function App() {
       setToolNotice(event.payload);
     });
 
+    const syncJobs = async () => {
+      try {
+        const latest = await invoke<JobStatus[]>("get_jobs_cmd");
+        if (mounted) setJobs(latest);
+      } catch {
+        // Ignore transient sync error
+      }
+    };
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        void syncJobs();
+      }
+    };
+
+    window.addEventListener("focus", handleFocusOrVisible);
+    document.addEventListener("visibilitychange", handleFocusOrVisible);
+    const syncTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncJobs();
+      }
+    }, 3000);
+
     return () => {
       mounted = false;
+      window.removeEventListener("focus", handleFocusOrVisible);
+      document.removeEventListener("visibilitychange", handleFocusOrVisible);
+      window.clearInterval(syncTimer);
       unlistenJob.then((fn) => fn());
       unlistenTools.then((fn) => fn());
     };
@@ -669,10 +695,39 @@ export function App() {
                             className="ghost-btn"
                             onClick={() => invoke("reveal_file_cmd", { path: job.file_path })}
                             title="Show in Explorer"
+                            aria-label="Show in Explorer"
                           >
                             <FolderOpen size={14} />
                           </button>
                         </>
+                      )}
+                      {job.status !== "pending" && job.status !== "processing" && (
+                        <button
+                          type="button"
+                          className="ghost-btn danger-hover"
+                          onClick={async () => {
+                            try {
+                              const updated = await invoke<JobStatus[]>("delete_job_cmd", {
+                                jobId: job.job_id,
+                              });
+                              setJobs(updated);
+                            } catch (err) {
+                              setFormError(String(err));
+                            }
+                          }}
+                          title={
+                            job.status === "completed"
+                              ? "Delete file from PC & remove"
+                              : "Remove from list"
+                          }
+                          aria-label={
+                            job.status === "completed"
+                              ? "Delete file from PC and remove"
+                              : "Remove from list"
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       )}
                     </div>
                   </div>

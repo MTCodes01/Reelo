@@ -556,6 +556,11 @@ body,
   background: var(--bg-subtle);
 }
 
+.ghost-btn.danger-hover:hover {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.14);
+}
+
 .icon-btn {
   background: var(--bg-input);
   color: var(--text-main);

@@ -80,9 +80,55 @@ async fn cancel_job_cmd(
     Ok(())
 }
 
+fn prune_missing_jobs(jobs: &mut Vec<JobStatus>) -> bool {
+    let before = jobs.len();
+    jobs.retain(|j| {
+        if j.status == "completed" {
+            match &j.file_path {
+                Some(p) => std::path::Path::new(p).exists(),
+                None => false,
+            }
+        } else {
+            true
+        }
+    });
+    let changed = jobs.len() != before;
+    if changed {
+        save_jobs(jobs);
+    }
+    changed
+}
+
 #[tauri::command]
 async fn get_jobs_cmd(state: State<'_, Arc<AppState>>) -> Result<Vec<JobStatus>, String> {
-    Ok(state.jobs.read().await.clone())
+    let mut jobs = state.jobs.write().await;
+    prune_missing_jobs(&mut jobs);
+    Ok(jobs.clone())
+}
+
+#[tauri::command]
+async fn delete_job_cmd(
+    state: State<'_, Arc<AppState>>,
+    job_id: String,
+) -> Result<Vec<JobStatus>, String> {
+    let file_to_delete = {
+        let jobs = state.jobs.read().await;
+        jobs.iter()
+            .find(|j| j.job_id == job_id)
+            .and_then(|j| j.file_path.clone())
+    };
+
+    if let Some(path) = file_to_delete {
+        let p = std::path::Path::new(&path);
+        if p.exists() {
+            std::fs::remove_file(p).map_err(|e| format!("Failed to delete file: {e}"))?;
+        }
+    }
+
+    let mut jobs = state.jobs.write().await;
+    jobs.retain(|j| j.job_id != job_id);
+    save_jobs(&jobs);
+    Ok(jobs.clone())
 }
 
 #[tauri::command]
@@ -132,7 +178,8 @@ async fn install_app_update_cmd(app: AppHandle) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_settings = load_settings();
-    let initial_jobs = load_jobs();
+    let mut initial_jobs = load_jobs();
+    prune_missing_jobs(&mut initial_jobs);
     let bridge_port = initial_settings.extension_bridge_port;
     let app_state = Arc::new(AppState::new(initial_settings, initial_jobs));
 
@@ -162,6 +209,7 @@ pub fn run() {
             start_download_cmd,
             cancel_job_cmd,
             get_jobs_cmd,
+            delete_job_cmd,
             clear_completed_jobs_cmd,
             open_file_cmd,
             reveal_file_cmd,
