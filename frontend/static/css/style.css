@@ -186,6 +186,14 @@ body {
   transform: translateY(-1px);
 }
 
+.nav-brand-logo {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.25rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .issue-tracker-btn {
   display: inline-flex;
   align-items: center;
@@ -1404,16 +1412,38 @@ body {
 
 @media (max-width: 640px) {
   .container {
-    padding: 1rem;
+    padding: 0.9rem;
   }
 
-  .top-nav {
-    margin-bottom: 1.15rem;
-  }
-
+  .top-nav,
   .top-nav.dl-top-nav {
-    flex-wrap: wrap;
-    gap: 0.6rem;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .top-nav-group {
+    gap: 0.45rem;
+  }
+
+  .top-nav-link,
+  .theme-toggle.inline-toggle {
+    padding: 0.42rem 0.68rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .theme-toggle.inline-toggle span {
+    display: none;
+  }
+
+  .header,
+  .dl-main-header {
+    margin-bottom: 1.35rem;
+  }
+
+  .logo h1 {
+    font-size: 1.65rem;
   }
 
   .theme-toggle {
@@ -1431,8 +1461,16 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .format-buttons.type-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .dl-panel {
     padding: 1.15rem;
+  }
+
+  .dl-featured-head {
+    align-items: flex-start;
   }
 
   .dl-inset-steps code {
