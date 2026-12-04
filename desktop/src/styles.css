@@ -1,27 +1,27 @@
 :root {
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --ok: #10b981;
   --warn: #f59e0b;
-  --danger: #ef4444;
-  --bg-body: #0f172a;
-  --bg-panel: #1e293b;
-  --bg-input: #0f172a;
-  --bg-subtle: #334155;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --border: rgba(255, 255, 255, 0.1);
+  --danger: #e11d48;
+  --bg-body: #171717;
+  --bg-panel: #171717;
+  --bg-input: #0a0a0a;
+  --bg-subtle: #262626;
+  --text-main: #ffffff;
+  --text-muted: #a3a3a3;
+  --border: #262626;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg-body: #f1f5f9;
+  --bg-body: #f8fafc;
   --bg-panel: #ffffff;
-  --bg-input: #f8fafc;
+  --bg-input: #f1f5f9;
   --bg-subtle: #e2e8f0;
   --text-main: #0f172a;
   --text-muted: #64748b;
-  --border: rgba(15, 23, 42, 0.12);
+  --border: #e2e8f0;
   color-scheme: light;
 }
 
@@ -261,9 +261,9 @@ body,
 }
 
 .mono-badge.accent {
-  color: #a5b4fc;
-  background: rgba(99, 102, 241, 0.14);
-  border-color: rgba(99, 102, 241, 0.3);
+  color: #60a5fa;
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(37, 99, 235, 0.3);
 }
 
 [data-theme="light"] .mono-badge.accent {
@@ -359,9 +359,9 @@ body,
 
 .seg-btn.active,
 .q-btn.active {
-  background: rgba(99, 102, 241, 0.16);
+  background: rgba(37, 99, 235, 0.16);
   border-color: var(--primary);
-  color: #a5b4fc;
+  color: #60a5fa;
 }
 
 [data-theme="light"] .seg-btn.active,
@@ -819,8 +819,8 @@ button:disabled {
 }
 
 .pill.accent {
-  background: rgba(99, 102, 241, 0.2);
-  color: #a5b4fc;
+  background: rgba(37, 99, 235, 0.2);
+  color: #60a5fa;
 }
 
 .pill.ok {

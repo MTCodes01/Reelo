@@ -1,26 +1,28 @@
 :root {
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --ok: #10b981;
   --warn: #f59e0b;
-  --danger: #ef4444;
-  --bg: #0f172a;
-  --card: #1e293b;
-  --input: #0b1220;
-  --subtle: #334155;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --border: rgba(255, 255, 255, 0.12);
+  --danger: #e11d48;
+  --bg: #171717;
+  --card: #171717;
+  --input: #0a0a0a;
+  --subtle: #262626;
+  --text: #ffffff;
+  --muted: #a3a3a3;
+  --border: #262626;
+  color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f1f5f9;
+  --bg: #f8fafc;
   --card: #ffffff;
-  --input: #f8fafc;
+  --input: #f1f5f9;
   --subtle: #e2e8f0;
   --text: #0f172a;
   --muted: #64748b;
-  --border: rgba(15, 23, 42, 0.14);
+  --border: #e2e8f0;
+  color-scheme: light;
 }
 
 * {
@@ -354,7 +356,7 @@ select:focus {
 
 .trim-pill:has(input:checked) {
   border-color: var(--primary);
-  background: rgba(99, 102, 241, 0.16);
+  background: rgba(37, 99, 235, 0.16);
   color: var(--primary);
 }
 
