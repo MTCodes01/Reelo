@@ -346,7 +346,7 @@ export function App() {
           <div className="brand-mark">R</div>
           <div>
             <div className="brand-title">
-              Reelo Desktop <span className="version-tag">v{updateInfo?.current_version ?? "1.1.2"}</span>
+              Reelo Desktop <span className="version-tag">v{updateInfo?.current_version ?? "1.1.3"}</span>
             </div>
             <div className="brand-sub">Direct local conversion on your PC — no server required</div>
           </div>

@@ -144,6 +144,96 @@ jobs:
             desktop/src-tauri/target/release/bundle/msi/*.sig
             desktop/src-tauri/target/release/bundle/latest.json
 
+  build-macos-desktop:
+    name: Build macOS Desktop App
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: version
+        run: |
+          RAW_TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${RAW_TAG#v}"
+          echo "tag=$RAW_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Sync version across desktop manifests
+        run: |
+          VER="${{ steps.version.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('desktop/package.json', 'utf8'));
+            pkg.version = '$VER';
+            fs.writeFileSync('desktop/package.json', JSON.stringify(pkg, null, 2) + '\n');
+            const conf = JSON.parse(fs.readFileSync('desktop/src-tauri/tauri.conf.json', 'utf8'));
+            conf.version = '$VER';
+            if (process.env.TAURI_UPDATER_PUBKEY) conf.plugins.updater.pubkey = process.env.TAURI_UPDATER_PUBKEY;
+            fs.writeFileSync('desktop/src-tauri/tauri.conf.json', JSON.stringify(conf, null, 2) + '\n');
+          "
+          sed -i '' "s/^version = \"[^\"]*\"/version = \"$VER\"/" desktop/src-tauri/Cargo.toml
+        env:
+          TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Download macOS bundled binaries (yt-dlp, ffmpeg, deno)
+        run: |
+          BIN_DIR="desktop/src-tauri/bin"
+          mkdir -p "$BIN_DIR"
+          curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos" -o "$BIN_DIR/yt-dlp"
+          curl -fsSL "https://evermeet.cx/ffmpeg/getrelease/ffmpeg/zip" -o /tmp/ffmpeg.zip
+          unzip -o /tmp/ffmpeg.zip -d "$BIN_DIR"
+          curl -fsSL "https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip" -o /tmp/ffprobe.zip
+          unzip -o /tmp/ffprobe.zip -d "$BIN_DIR"
+          curl -fsSL "https://github.com/denoland/deno/releases/latest/download/deno-aarch64-apple-darwin.zip" -o /tmp/deno.zip
+          unzip -o /tmp/deno.zip -d "$BIN_DIR"
+          chmod +x "$BIN_DIR/yt-dlp" "$BIN_DIR/ffmpeg" "$BIN_DIR/ffprobe" "$BIN_DIR/deno"
+
+      - name: Install desktop frontend dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Tauri macOS bundle (DMG & App)
+        working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo '{"bundle":{"createUpdaterArtifacts":false}}' > src-tauri/tauri.unsigned.json
+            npx tauri build --config src-tauri/tauri.unsigned.json
+          else
+            npx tauri build
+          fi
+
+      - name: Upload macOS installers as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reelo-desktop-macos
+          path: |
+            desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            desktop/src-tauri/target/release/bundle/macos/*.app.tar.gz
+            desktop/src-tauri/target/release/bundle/macos/*.sig
+
   package-extension:
     name: Package Browser Extension
     runs-on: ubuntu-latest
@@ -185,7 +275,7 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    needs: [build-windows-desktop, package-extension]
+    needs: [build-windows-desktop, build-macos-desktop, package-extension]
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
