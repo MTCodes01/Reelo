@@ -1,8 +1,8 @@
 # Reelo Design System (`DESIGN.md`)
 
 Reelo shares one cohesive **Operate-mode** utility design language across three surfaces:
-1. **Web App (`frontend/`)** — Responsive single-column converter & PWA
-2. **Windows Desktop App (`desktop/`)** — Tauri 2 + React two-column local conversion studio
+1. **Web App (`frontend/`)** — Responsive converter (`/`), dedicated downloads page (`/downloads`), and PWA
+2. **Desktop App (`desktop/`)** — Tauri 2 + React two-column local conversion studio (Windows & macOS)
 3. **Browser Extension (`extension/`)** — 390 px compact Manifest V3 popup & on-page action pill
 
 ---
@@ -17,34 +17,35 @@ Reelo shares one cohesive **Operate-mode** utility design language across three 
 
 ## 2. Color Tokens
 
-### Dark Theme (Default)
+Reelo uses two aligned theme palettes:
+- **Website (`frontend/`)**: Deep slate (`#0f172a` / `#1e293b`) + Indigo (`#6366f1`)
+- **Desktop App (`desktop/`) & Browser Extension (`extension/`)**: Neutral Swiss dark/light (`#171717` / `#0a0a0a` dark, `#f8fafc` / `#ffffff` light) + Collegiate Blue (`#2563eb` / `#1d4ed8`)
 
-| Token | Value | Usage |
-|---|---|---|
-| `--bg-body` | `#0f172a` | App/page canvas |
-| `--bg-panel` / `--bg-card` | `#1e293b` | Primary cards, panels, header, modals |
-| `--bg-input` | `#0f172a` / `#334155` | Form inputs, job rows, preview cards |
-| `--bg-subtle` | `#334155` | Inactive tracks, secondary pills |
-| `--text-main` | `#f8fafc` | Primary headings, body text, active labels |
-| `--text-muted` | `#94a3b8` | Helper copy, timestamps, secondary metadata |
-| `--border` | `rgba(255, 255, 255, 0.10–0.12)` | `1px` panel and control borders |
-| `--primary` | `#6366f1` | Primary CTA, active tab indicator, progress fill |
-| `--primary-hover` | `#4f46e5` | Hover state for primary buttons |
-| `--ok` | `#10b981` | Engine ready, completed jobs, saved paths |
-| `--warn` | `#f59e0b` | Missing tools alert, non-blocking warnings |
-| `--danger` | `#ef4444` | Failed downloads, invalid trim inputs |
+### Website (`frontend/`)
 
-### Light Theme (`[data-theme="light"]`)
+| Token | Dark | Light (`[data-theme="light"]`) | Usage |
+|---|---|---|---|
+| `--bg-body` | `#0f172a` | `#f1f5f9` | Page canvas |
+| `--bg-card` | `#1e293b` | `#ffffff` | Cards, panels, top-nav pills |
+| `--bg-input` | `#334155` | `#e2e8f0` | Inputs and nested tracks |
+| `--text-main` | `#f8fafc` | `#1e293b` | Primary headings and labels |
+| `--text-muted` | `#94a3b8` | `#64748b` | Helper copy and metadata |
+| `--border` | `rgba(255, 255, 255, 0.1)` | `rgba(15, 23, 42, 0.12)` | `1px` panel and control borders |
+| `--primary` / hover | `#6366f1` / `#4f46e5` | `#6366f1` / `#4f46e5` | Primary CTA and progress fill |
 
-| Token | Value | Usage |
-|---|---|---|
-| `--bg-body` | `#f1f5f9` | App/page canvas |
-| `--bg-panel` / `--bg-card` | `#ffffff` | Primary cards and panels |
-| `--bg-input` | `#f8fafc` / `#e2e8f0` | Inputs and nested rows |
-| `--bg-subtle` | `#e2e8f0` | Progress tracks, neutral pills |
-| `--text-main` | `#0f172a` / `#1e293b` | Primary text |
-| `--text-muted` | `#64748b` | Secondary labels |
-| `--border` | `rgba(15, 23, 42, 0.12–0.14)` | Crisp light-surface borders |
+### Desktop App (`desktop/`) & Extension (`extension/`)
+
+| Token | Dark | Light (`[data-theme="light"]`) | Usage |
+|---|---|---|---|
+| `--bg-body` | `#171717` | `#f8fafc` | App/popup canvas |
+| `--bg-panel` / `--card` | `#171717` | `#ffffff` | Panels, modals, popup cards |
+| `--bg-input` / `--input` | `#0a0a0a` | `#f1f5f9` | Recessed inputs, job rows, tracks |
+| `--bg-subtle` / `--subtle` | `#262626` | `#e2e8f0` | Neutral pills and progress tracks |
+| `--text-main` / `--text` | `#ffffff` | `#0f172a` | Primary headings and body text |
+| `--text-muted` / `--muted` | `#a3a3a3` | `#64748b` | Helper copy, timestamps, paths |
+| `--border` | `#262626` | `#e2e8f0` | `1px` hairline borders |
+| `--primary` / hover | `#2563eb` / `#1d4ed8` | `#2563eb` / `#1d4ed8` | Primary CTA, active tabs, progress |
+| `--ok` / `--warn` / `--danger` | `#10b981` / `#f59e0b` / `#e11d48` | `#10b981` / `#f59e0b` / `#e11d48` | Status and destructive actions |
 
 ---
 
@@ -64,7 +65,9 @@ Reelo shares one cohesive **Operate-mode** utility design language across three 
 ## 4. Layout Geometry by Surface
 
 ### Web App (`frontend/`)
-- Centered single-column container (`max-width: 640px`), radial ambient gradient background, top-right theme toggle, stacked workflow sections (`Input -> Preview -> Progress -> Download / Error`).
+- Shared `860px` container with in-container `.top-nav` (Reelo logo pill on left; `Downloads` + theme toggle on right) and anchored `.footer`.
+- **Converter (`/` / `index.html`)**: Centered `.main-stage` (`680px` converter card) with stacked workflow (`Input -> Preview -> Progress -> Download / Error`). On mobile (`<= 640px`), the 3-way Type selector stays 3 columns while Quality options wrap into 2 columns.
+- **Downloads (`/downloads` / `downloads.html`)**: Full-width featured **Reelo Desktop** panel (Windows `.exe`/`.msi` + macOS `.dmg`) above a 2-column row for **Browser Extension (`.zip`)** and **Web App (PWA)** (`Linux · iOS · Android`).
 
 ### Desktop App (`desktop/`)
 - **Top Bar**: Brand mark (`36x36` rounded square `#6366f1`), version pill, engine readiness pill (`Engine Ready` / `Tools Missing`), Extension Bridge indicator (`:47654`), theme toggle, and Settings trigger.

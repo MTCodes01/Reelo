@@ -17,8 +17,8 @@ Reelo/
 │   ├── main.py           # FastAPI entry point + static frontend mount + /health
 │   ├── Dockerfile        # Server container build (only copies backend/ and frontend/)
 │   └── requirements.txt
-├── frontend/             # Web UI + PWA served by FastAPI (index.html, static/, manifest.json)
-├── desktop/              # Windows Desktop App (Tauri 2 + React + TypeScript + Rust)
+├── frontend/             # Web UI + /downloads page + PWA (index.html, downloads.html, static/, manifest.json)
+├── desktop/              # Windows & macOS Desktop App (Tauri 2 + React + TypeScript + Rust)
 │   ├── src/              # React UI (App.tsx, TrimPanel.tsx, SettingsModal.tsx, styles.css)
 │   └── src-tauri/        # Rust core (converter.rs, bridge.rs, tools.rs, updater.rs, settings.rs)
 ├── extension/            # Hybrid Chrome/Edge Manifest V3 Browser Extension
@@ -28,7 +28,7 @@ Reelo/
 │   ├── popup.*           # Extension UI (Auto / Desktop / Browser / Server routing)
 │   └── updates.xml       # Self-hosted CRX update manifest template
 ├── deployment/           # Nginx + systemd configs for bare-metal Linux deployment
-├── .github/workflows/    # CI/CD including release.yml (Windows desktop + extension releases)
+├── .github/workflows/    # CI/CD including release.yml (Windows + macOS desktop & extension releases)
 ├── .dockerignore         # Explicitly excludes desktop/, extension/, docs/, DESIGN.md, AGENTS.md
 ├── docker-compose.yml
 ├── DESIGN.md             # Cross-surface visual design system
@@ -58,13 +58,15 @@ Reelo/
 - **Tauri 2 + Rust**:
   - Always apply `CREATE_NO_WINDOW` (`0x08000000`) via `tools::apply_no_window_std` / `apply_no_window_tokio` when spawning `yt-dlp`, `ffmpeg`, or `ffprobe` on Windows.
   - Check `yt_dlp_supports_flag()` before passing newer flags (`--remote-components`, `--js-runtimes`) so an older `yt-dlp.exe` on a user's `PATH` never fails with `no such option`.
-  - Binary resolution order in `tools.rs`: `%LOCALAPPDATA%\Reelo\bin\` -> Tauri `resource_dir/bin/` -> `<exe_dir>/bin/` -> `%USERPROFILE%\.deno\bin\` -> system `PATH`.
+  - Binary resolution order in `tools.rs`: user data `Reelo/bin/` (`%LOCALAPPDATA%\Reelo\bin\` on Windows, `~/Library/Application Support/Reelo/bin/` on macOS) -> Tauri `resource_dir/bin/` -> `<exe_dir>/bin/` -> `~/.deno/bin/` -> system `PATH`.
   - Final output files are downloaded inside `{download_dir}/.reelo-tmp/{job_id}/` and then moved/renamed to `{download_dir}/{sanitized_title}.{ext}` to prevent FFmpeg special-character path issues.
+  - **Local Downloads Sync & Delete**: `prune_missing_jobs` removes completed jobs whose `file_path` no longer exists on disk on startup and during `get_jobs_cmd` polling; `delete_job_cmd` deletes an individual file from disk and removes its record.
 - **Local Extension Bridge** (`desktop/src-tauri/src/bridge.rs`):
   - Axum HTTP server bound to `127.0.0.1:<extension_bridge_port>` (default `47654`) with permissive CORS.
   - Endpoints: `GET /health`, `GET /api/info`, `POST /api/convert`, `GET /api/status/{job_id}`, `GET /api/jobs`, `POST /api/open/{job_id}`.
 - **Updater** (`desktop/src-tauri/src/updater.rs`):
   - Checks Tauri signed `latest.json` endpoint first, then falls back to GitHub Releases API.
+  - On Windows, `install_update` passes `/D=<current_exe_dir>` via `updater_builder().installer_arg(...)` so pinned Taskbar/Start Menu shortcuts update in place.
   - If `settings.auto_update` is `true` and a signed artifact is available (`can_auto_install`), auto-installs; otherwise displays a non-intrusive `"New update available"` banner.
 
 ### Browser Extension (`extension/`)
