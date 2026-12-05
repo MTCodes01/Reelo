@@ -200,10 +200,8 @@ jobs:
           BIN_DIR="desktop/src-tauri/bin"
           mkdir -p "$BIN_DIR"
           curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos" -o "$BIN_DIR/yt-dlp"
-          curl -fsSL "https://evermeet.cx/ffmpeg/getrelease/ffmpeg/zip" -o /tmp/ffmpeg.zip
-          unzip -o /tmp/ffmpeg.zip -d "$BIN_DIR"
-          curl -fsSL "https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip" -o /tmp/ffprobe.zip
-          unzip -o /tmp/ffprobe.zip -d "$BIN_DIR"
+          curl -fsSL "https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-darwin-arm64" -o "$BIN_DIR/ffmpeg"
+          curl -fsSL "https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffprobe-darwin-arm64" -o "$BIN_DIR/ffprobe"
           curl -fsSL "https://github.com/denoland/deno/releases/latest/download/deno-aarch64-apple-darwin.zip" -o /tmp/deno.zip
           unzip -o /tmp/deno.zip -d "$BIN_DIR"
           chmod +x "$BIN_DIR/yt-dlp" "$BIN_DIR/ffmpeg" "$BIN_DIR/ffprobe" "$BIN_DIR/deno"
