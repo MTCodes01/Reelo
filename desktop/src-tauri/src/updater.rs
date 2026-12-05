@@ -129,6 +129,7 @@ pub async fn check_updates(app: &AppHandle) -> UpdateInfo {
 }
 
 pub async fn install_update(app: &AppHandle) -> Result<(), String> {
+    #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
     let mut builder = app.updater_builder();
 
     // Ensure NSIS installs into the exact directory of the running executable
